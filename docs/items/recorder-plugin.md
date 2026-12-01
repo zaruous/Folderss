@@ -1,6 +1,6 @@
 # 녹음기 플러그인 (설계 · UI PoC)
 
-- 상태: Design (구현 전, 결정 대기 항목 있음)
+- 상태: 구현은 별도 저장소 [`zaruous/Folderss-voice`](https://github.com/zaruous/Folderss-voice)로 옮김 — 최신 설계·구현 기록은 그쪽 `docs/design.md`
 - 산출물: 이 설계서, UI 미리보기 [`recorder-plugin-ui-poc.html`](recorder-plugin-ui-poc.html) (브라우저 시뮬레이션, 실제 마이크 미사용)
 - 대상: Folderss 플러그인(계약 1.x), 본체 코드 변경 없음을 목표로 한다
 
@@ -135,7 +135,7 @@ WASAPI 공유 모드 캡처 (장치 기본 형식, 보통 48 kHz float32)
 
 | # | 질문 | 기본 제안 |
 |---|---|---|
-| D1 | 코드를 어디에 두나? (Folderss `samples/` / 템플릿에서 새 저장소) | 새 저장소(템플릿 복사). 본체 저장소에 NAudio·모델 의존성을 들이지 않기 위해 |
+| D1 | 코드를 어디에 두나? (Folderss `samples/` / 템플릿에서 새 저장소) | **결정: 새 저장소 `zaruous/Folderss-voice`** |
 | D2 | 저장 폴더 | `Music\Folderss Recordings`, 설정 탭에서 변경 |
 | D3 | 압축 형식(MP3/Opus) 필요? | 1단계 없음 |
 | D4 | "최대 녹음"의 뜻: 장치 볼륨 100%인가, 소리가 작으니 크게 녹음되면 되는 것인가 | 후자로 해석 → 소프트웨어 게인 + 클리핑 표시, 장치 볼륨은 옵션 |
