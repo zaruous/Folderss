@@ -24,6 +24,7 @@
 | `NewFolder` | 새 폴더 | `Ctrl+Shift+N` | MainWindow | 활성 패널에 새 폴더 생성 |
 | `NewFile` | 새 파일 | `Ctrl+N` | MainWindow | 활성 패널에 새 파일 생성 |
 | `AddPanel` | 폴더 패널 추가 | `Ctrl+T` | MainWindow | 새 폴더 브라우저 탭 추가 |
+| `OpenFile` | 파일 열기 | `Ctrl+O` | MainWindow (`MainWindow.OpenExternal.cs`) | 파일 선택 대화상자(여러 개 가능)로 폴더 패널 밖의 파일을 뷰어 탭으로 연다. 뷰어로 못 여는 파일은 연결 프로그램. 뷰어가 Ctrl+O를 먼저 처리하면 그쪽이 우선 |
 | `CopyClipboard` | 복사 (클립보드) | `Ctrl+C` | MainWindow | 선택 항목 클립보드 복사; 즐겨찾기 패널에서는 경로 복사 |
 | `CopyFolderPath` | 경로 복사 | `Ctrl+Shift+C` | MainWindow → `FolderBrowser.CopyPathForShortcut` | 경로를 텍스트로 복사 (FileDrop 없음). 트리뷰 포커스: 선택한 폴더, 파일 목록 포커스: 선택 항목(목록 순서, 여러 개면 줄마다 하나, 없으면 현재 폴더). 형식은 `설정 > 경로 복사`(기본 전체 경로). ID는 예전 이름(폴더 경로 복사) 그대로 |
 | `CutClipboard` | 잘라내기 | `Ctrl+X` | MainWindow | 선택 항목 잘라내기 |

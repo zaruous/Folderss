@@ -1935,6 +1935,12 @@ namespace Folderss
                 e.Handled = true;
                 return;
             }
+            if (kb.Matches(e, "OpenFile"))
+            {
+                OpenExternalFileWithDialog();
+                e.Handled = true;
+                return;
+            }
             if (kb.Matches(e, "SwitchPaneLeft"))
             {
                 SwitchToAdjacentPane(-1);
@@ -2747,6 +2753,13 @@ namespace Folderss
 
             e.Handled = true;
 
+            // `+ 새 패널` 탭은 닫기·잠금 대상이 아니므로 여는 방법 메뉴를 띄운다.
+            if (document.ContentId == "add-folder-panel")
+            {
+                ShowAddPanelMenu(tab, true);
+                return;
+            }
+
             var menu = new System.Windows.Controls.ContextMenu();
 
             var closeItem = new System.Windows.Controls.MenuItem { Header = "닫기" };
@@ -3340,6 +3353,11 @@ namespace Folderss
                 return;
 
             e.Handled = true;
+            if (IsAddPanelMenuArrow(e.OriginalSource as DependencyObject))
+            {
+                ShowAddPanelMenu(tab, false);
+                return;
+            }
             _openingPanelFromAddTab = true;
             Dispatcher.BeginInvoke(new Action(() =>
             {

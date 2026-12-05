@@ -36,6 +36,7 @@ namespace Folderss.Services
                 new KeyBindingEntry { CommandId = "NewFolder",       DisplayName = "새 폴더",          Key = Key.N,     Modifiers = ModifierKeys.Control | ModifierKeys.Shift },
                 new KeyBindingEntry { CommandId = "NewFile",         DisplayName = "새 파일",          Key = Key.N,     Modifiers = ModifierKeys.Control },
                 new KeyBindingEntry { CommandId = "AddPanel",        DisplayName = "폴더 패널 추가",   Key = Key.T,     Modifiers = ModifierKeys.Control },
+                new KeyBindingEntry { CommandId = "OpenFile",        DisplayName = "파일 열기",        Key = Key.O,     Modifiers = ModifierKeys.Control },
                 new KeyBindingEntry { CommandId = "CopyClipboard",   DisplayName = "복사 (클립보드)",  Key = Key.C,     Modifiers = ModifierKeys.Control },
                 // ID는 예전 "폴더 경로 복사"(트리 전용) 그대로 — 사용자가 바꾼 keybindings.xml이 계속 맞도록. 지금은 트리·파일 목록 모두 경로 복사.
                 new KeyBindingEntry { CommandId = "CopyFolderPath",  DisplayName = "경로 복사",        Key = Key.C,     Modifiers = ModifierKeys.Control | ModifierKeys.Shift },

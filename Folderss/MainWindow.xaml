@@ -87,6 +87,10 @@
                     <Button.ContextMenu>
                         <ContextMenu x:Name="MainContextMenu">
                             <MenuItem Header="폴더 패널 추가..." InputGestureText="Ctrl+T" Click="AddFolderPanel_Click"/>
+                            <MenuItem Header="파일 열기..." InputGestureText="Ctrl+O" Click="OpenExternalFile_Click" Tag="global"
+                                      ToolTip="폴더 패널 밖의 파일을 골라 뷰어 탭으로 엽니다."/>
+                            <MenuItem Header="경로 열기..." Click="OpenExternalPath_Click" Tag="global"
+                                      ToolTip="파일 또는 폴더 경로를 붙여 넣어 엽니다(파일은 뷰어 탭, 폴더는 새 폴더 패널)."/>
                             <MenuItem Header="새 폴더" InputGestureText="Ctrl+Shift+N" Click="NewFolder_Click"/>
                             <MenuItem Header="새 파일" InputGestureText="Ctrl+N" Click="NewFile_Click"/>
                             <MenuItem Header="반대편 패널로 복사" Click="Copy_Click"
@@ -181,7 +185,10 @@
                                Background="{DynamicResource WindowBackground}"
                                AllowMixedOrientation="True"
                                PreviewMouseLeftButtonDown="DockManager_PreviewMouseLeftButtonDown"
-                               PreviewMouseRightButtonDown="DockManager_PreviewMouseRightButtonDown">
+                               PreviewMouseRightButtonDown="DockManager_PreviewMouseRightButtonDown"
+                               AllowDrop="True"
+                               DragOver="DockManager_DragOver"
+                               Drop="DockManager_Drop">
             <layout:LayoutRoot>
                 <layout:LayoutPanel Orientation="Horizontal">
                     <layout:LayoutPanel Orientation="Vertical" DockWidth="230">

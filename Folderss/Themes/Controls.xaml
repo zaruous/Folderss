@@ -495,6 +495,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0"
                                        Text="{Binding Model.Title, RelativeSource={RelativeSource TemplatedParent}}"
@@ -531,9 +532,28 @@
                                 </Button.Template>
                                 <Path Style="{DynamicResource DockPaneCloseGlyphStyle}"/>
                             </Button>
+                            <!-- `+ 새 패널` 탭 전용 ▾: 누르면 파일 열기·폴더 열기·경로 열기 메뉴(MainWindow.OpenExternal.cs). 탭 본문 클릭은 기존대로 새 패널 -->
+                            <Border x:Name="PART_AddPanelMenuArrow"
+                                    Grid.Column="2"
+                                    Visibility="Collapsed"
+                                    Background="Transparent"
+                                    CornerRadius="3"
+                                    Margin="6,-3,-6,-3"
+                                    Padding="5,0"
+                                    ToolTip="파일 열기 · 폴더 열기 · 경로 열기">
+                                <TextBlock Text="▾"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           VerticalAlignment="Center"/>
+                            </Border>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Model.ContentId, RelativeSource={RelativeSource Self}}" Value="add-folder-panel">
+                            <Setter TargetName="PART_AddPanelMenuArrow" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <Trigger SourceName="PART_AddPanelMenuArrow" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="PART_AddPanelMenuArrow" Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
+                        </Trigger>
                         <DataTrigger Binding="{Binding Model.IsSelected, RelativeSource={RelativeSource Self}}" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PanelBackground}"/>
                             <Setter Property="Panel.ZIndex" Value="1"/>

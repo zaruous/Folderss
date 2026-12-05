@@ -114,6 +114,7 @@ Folderss/
 │   ├── ConsoleSettingsService.cs   — 콘솔 기본 프로필/사용자 정의 프로필 설정 저장
 │   ├── ConsoleSessionService.cs    — 기본 셸 탐색, 프로필 해석, 외부 터미널 실행 관리
 │   ├── ShellContextMenuService.cs  — Windows 쉘 우클릭 컨텍스트 메뉴 (맨 위 앱 항목 `CustomMenuItem`: `Label` null = 구분선, `Children` = 하위 메뉴)
+│   ├── ExternalPathInput.cs        — 폴더 패널 밖 경로 입력(경로 열기·클립보드·끌어다 놓기) 정리: 따옴표·앞뒤 공백·환경 변수·file URI·끝 구분자, 파일/폴더 분류, 중복·없는 경로 제거 (테스트 `ExternalPathInputTests`)
 │   ├── PathCopyFormatter.cs        — 경로 복사 형식(전체·따옴표·이름·상위 폴더·저장소/반대편 패널 기준 상대·UNC), 구분자, 대체 규칙, Windows 경로 루트·상대 경로 계산 (순수 로직, OS와 무관하게 같은 결과)
 │   ├── PathCopyService.cs          — 경로 복사의 Windows 쪽: 저장소 찾기(.git 폴더/파일), UNC 변환(WNetGetUniversalName → WNetGetConnection), 텍스트만 클립보드, 셸·WPF 메뉴 항목 만들기, 단축키 표시
 │   ├── PathCopySettingsService.cs  — 경로 복사 설정 저장 (path-copy-settings.xml: 단축키 형식·경로 구분자, `Current`, SettingsFile 사용·실패는 예외)
@@ -167,6 +168,7 @@ Folderss/
 ├── DiffToolLauncher.cs             — 외부 비교 도구 실행 공용(사전 검사·안내 + `git difftool`), Git 창·두 파일 비교 창이 사용
 ├── ArchiveDialogs.cs               — `ArchiveExtractDialog`·`ArchiveCompressDialog`(GitDialogBase 상속), `ArchiveProgressWindow`(0.4초 넘는 작업만, 취소), `ArchiveOperations`(백그라운드 실행·오류 알림·zip 이름 폴더 풀기)
 ├── MainWindow.Perspectives.cs      — (partial) 퍼스펙티브: 메인 창을 파일 화면(DockManager)과 메인 창에 띄운 플러그인·Git 화면 사이에서 전환, 제목 표시줄 전환 버튼, Ctrl+F8, 플러그인 예외 시 떼어 내기
+├── MainWindow.OpenExternal.cs      — (partial) 폴더 패널 밖 파일·폴더 열기: `+ 새 패널` 탭 ▾·우클릭 메뉴(새 패널·폴더 열기·파일 열기·경로 열기), Ctrl+O, 문서 탭 줄에 끌어다 놓기. 파일 → `OpenViewerTab`, 폴더 → `AddFolderPanel`
 ├── MainWindow.RuntimeWatch.cs      — (partial) 실행 중 .NET 런타임 교체 감지(1분 타이머) → 재시작 안내, 예 → 종료 절차 후 App.OnExit에서 다시 실행
 ├── MainWindow.Archive.cs           — MainWindow의 zip 연결: 파일 작업 가드(`BlockedInArchive`), 이동·복사 처리, 반대편 패널, 결과 선택, ⋯ 메뉴 `압축 풀기…`·`zip으로 압축…`
 ├── DiffReportDialog.cs             — HTML 보고서 형식 선택 대화상자 + 저장 흐름(`DiffReportExporter`)
