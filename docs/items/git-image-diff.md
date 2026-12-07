@@ -1,7 +1,7 @@
 # Git 창: 이미지 파일은 diff 대신 변경 전/후 그림으로
 
 - GitHub 이슈: #90 "Git 기능 개선"
-- 상태: Ready for Verification
+- 상태: Done — v1.9.6 릴리스, 사용자 확인 (이전: Ready for Verification)
 - 브랜치: `feature/90-git-image-diff`
 
 ## 요구사항

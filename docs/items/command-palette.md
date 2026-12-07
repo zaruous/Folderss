@@ -1,7 +1,7 @@
 # 명령 팔레트 (Ctrl+Shift+P)
 
 - GitHub 이슈: #93 "Folderss 명령어 패널"
-- 상태: Ready for Verification
+- 상태: Done — v1.9.6 릴리스, 사용자 확인 (이전: Ready for Verification)
 - 요청일: 2026-12-07
 
 ## 요구사항
