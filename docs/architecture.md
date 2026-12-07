@@ -11,7 +11,7 @@ Folderss/
 │   ├── FolderBrowser.PathCopy.cs   — 같은 컨트롤의 경로 복사 부분(partial): 대상 고르기(선택·목록 순서, 없으면 현재 폴더), 우클릭·⋯ 메뉴 "경로 복사 ▸", 단축키, 상태 줄 잠깐 표시
 │   ├── FavoritesPanel.xaml/.cs     — 즐겨찾기 패널
 │   ├── GitGraphCell.cs             — 로그 한 행의 브랜치 그래프 OnRender (레인 팔레트, 병합은 빈 점, 최대 24레인)
-│   ├── GitDiffView.xaml/.cs        — Git 창·파일 비교 창의 읽기 전용 diff 뷰 (줄 번호·추가/삭제 색, 늦게 온 결과 무시, Ctrl+C 복사)
+│   ├── GitDiffView.xaml/.cs        — Git 창·파일 비교 창의 읽기 전용 diff 뷰 (줄 번호·추가/삭제 색, 늦게 온 결과 무시, Ctrl+C 복사, 이미지 파일은 변경 전/후 그림 칸)
 │   ├── ComparePairHeader.cs        — 두 파일 비교 창 머리글 "왼쪽 | ⇄ 좌우 바꾸기 | 오른쪽" (이름·위치, 선택적 … 경로 고르기 버튼)
 │   ├── SearchPanel.xaml/.cs        — 파일 검색 패널 (대상 폴더 표시·선택, 파일명/내용 대상 체크(동시 가능), 와일드카드 패턴, 내용 컬럼 표시 토글, 대/소문자·정규식·범위 옵션)
 │   ├── ConsolePanel.xaml/.cs       — ConPTY 기반 내장 터미널 패널
@@ -74,6 +74,7 @@ Folderss/
 │   ├── GitChangeTree.cs            — 변경 파일(평면)을 폴더 트리로 묶기, 한 자식 폴더 체인 합침 (순수 로직)
 │   ├── GitGraphLayout.cs           — 부모 해시로 브랜치 그래프 레인·선분 계산 (순수 로직)
 │   ├── GitBranchGraph.cs           — 브랜치 탭 요약 그래프: 브랜치 끝·HEAD·merge-base만 남기고 부모 다시 잇기, HEAD 대비 앞섬/뒤처짐 (순수 로직)
+│   ├── GitImageDiff.cs             — 이미지 비교(#90): 확장자 판정, 파일 하나 비교의 양쪽(작업 트리·인덱스·리비전·merge-base) 바이트 읽기(libgit2, 실패 시 cat-file), 크기·변경 종류·바이너리 안내 문구 (WPF 없음)
 │   ├── GitEncodingDiff.cs          — UTF-16/32(BOM) "Binary files" 구간을 BOM 디코딩 + diff --no-index로 텍스트 diff로 교체
 │   ├── GitDiffCommands.cs          — diff·upstream 비교·두 파일 비교(`Files`, `--no-index`) 명령 인수 (UI·테스트 공용)
 │   ├── GitSettingsService.cs       — Git 설정 저장 (git-settings.xml: git 경로·pull·탐색·로그)
@@ -618,6 +619,13 @@ Folderss/
   `GitDiffRequest.OldSide/NewSide`(작업 트리 / 인덱스 `:` / 리비전, `A...B`는 merge-base)에서 양쪽 바이트를 읽고(`cat-file blob`, `rawOutput`)
   한쪽이라도 UTF-16/32 BOM이면 UTF-8 임시 파일 두 개를 `diff --no-index`로 비교해 그 줄을 헤더+hunk로 바꾼다. BOM 없는 진짜 바이너리·10MB 초과는 그대로.
   모든 diff에 `--src-prefix=a/ --dst-prefix=b/`를 붙여 사용자 `diff.noprefix` 설정이 경로 해석을 깨지 않게 한다.
+- 이미지 비교(#90, docs/items/git-image-diff.md): `GitView.LoadDiffAsync`가 `GitImageDiff.IsImageRequest`(파일 하나 비교 = `Paths` 1~2개, 한쪽이라도 이미지 확장자)면
+  diff를 돌리지 않고 `GitDiffView.LoadImageDiffAsync`로 넘긴다. 양쪽은 diff와 같은 `GitDiffRequest.OldSide/NewSide`(A...B는 merge-base를 풀어서), 경로는 `Paths[0]`(변경 전, 이름 변경이면 원래 경로)·`Paths[^1]`(변경 후).
+  인덱스·리비전은 LibGit2Sharp(인덱스는 `Index[path]`), 실패 시 `cat-file -s`/`cat-file blob`, 작업 트리는 공유 읽기. 30MB(`MaxImageBytes`) 초과는 크기만.
+  디코드는 `GitDiffView.Decode`(스레드 풀, 메모리 스트림 `BitmapDecoder` OnLoad + Freeze — 파일 잠금 없음, 프레임 여럿이면 가장 큰 것, 긴 변 4096 초과는 `DecodePixelWidth/Height`로 줄여 읽고, 1억 픽셀 초과·코덱 없음·손상은 문구).
+  그림 칸(`ImagePane`)은 `ShowSplit`이 매번 숨기므로 줄 보기 경로(Clear·BeginLoad·ShowLines·Complete·Fail)로 바뀌면 자동으로 사라진다. 그림 모드에서는 보기 모드·HTML 보고서 버튼을 숨기고 외부 도구 버튼은 둔다.
+  로그·브랜치 비교 코드 보기와 변경 없는 파일 보기는 `LoadImageContentAsync`(한 시점 그림 하나), 두 파일 비교 창(`FileCompareWindow`)도 같은 `LoadImageDiffAsync`(root null, 왼쪽/오른쪽).
+  이미지가 아닌 바이너리 파일 하나는 diff 텍스트의 "Binary files … differ" 줄 뒤에 양쪽 크기(`ReadSidesAsync(maxBytes: 0)`)를 `# 바이너리 파일 (A → B)`로 끼운다(`AnnotateBinary`).
 - diff 보기 모드: `GitDiffView.ViewMode`(창마다, 초기값 `GitSettings.DiffViewMode`)를 `LoadDiffAsync`가 `GitDiffCommands.WithViewMode`로
   하위 명령 바로 뒤에 `-U10` / `-U1000000`(전체 파일)으로 넣는다. 변경점만은 옵션을 넣지 않아 사용자 `diff.context`를 따른다.
   모드를 바꾸면 `ViewModeChanged` → 같은 `CurrentRequest`를 다시 불러온다. UTF-16 재비교(`GitEncodingDiff`)에도 같은 모드를 쓴다. 추적 안 됨(전체 추가)은 선택 상자를 숨긴다.

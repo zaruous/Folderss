@@ -101,6 +101,12 @@ namespace Folderss
         private async Task LoadAsync()
         {
             var diff = CreateRequest();
+            if (GitImageDiff.IsImageRequest(diff))
+            {
+                // 두 이미지는 diff 대신 양옆 그림으로(#90, Git 창과 같은 뷰).
+                await _view.LoadImageDiffAsync(diff, null, _lifetime.Token);
+                return;
+            }
             var request = _view.BeginLoad(diff);
             try
             {
