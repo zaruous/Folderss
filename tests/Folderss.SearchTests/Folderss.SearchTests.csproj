@@ -31,6 +31,8 @@
     <Compile Include="..\..\Folderss\Services\IgnoreRuleSet.cs" Link="Linked\IgnoreRuleSet.cs" />
     <Compile Include="..\..\Folderss\Services\PathCopyFormatter.cs" Link="Linked\PathCopyFormatter.cs" />
     <Compile Include="..\..\Folderss\Services\ExternalPathInput.cs" Link="Linked\ExternalPathInput.cs" />
+    <Compile Include="..\..\Folderss\Services\CommandPalette.cs" Link="Linked\CommandPalette.cs" />
+    <Compile Include="..\..\Folderss\Services\UserCommands.cs" Link="Linked\UserCommands.cs" />
     <Compile Include="..\..\Folderss\Services\PathCopySettingsService.cs" Link="Linked\PathCopySettingsService.cs" />
     <Compile Include="..\..\Folderss\Models\GitModels.cs" Link="Linked\GitModels.cs" />
     <Compile Include="..\..\Folderss\Services\GitRepositoryScanner.cs" Link="Linked\GitRepositoryScanner.cs" />

@@ -115,6 +115,8 @@ Folderss/
 │   ├── ConsoleSessionService.cs    — 기본 셸 탐색, 프로필 해석, 외부 터미널 실행 관리
 │   ├── ShellContextMenuService.cs  — Windows 쉘 우클릭 컨텍스트 메뉴 (맨 위 앱 항목 `CustomMenuItem`: `Label` null = 구분선, `Children` = 하위 메뉴)
 │   ├── ExternalPathInput.cs        — 폴더 패널 밖 경로 입력(경로 열기·클립보드·끌어다 놓기) 정리: 따옴표·앞뒤 공백·환경 변수·file URI·끝 구분자, 파일/폴더 분류, 중복·없는 경로 제거 (테스트 `ExternalPathInputTests`)
+│   ├── CommandPalette.cs           — 명령 팔레트 순수 로직: `PaletteCommand`(ID·분류·제목·키워드·단축키·꺼짐 이유·실행), `CommandPaletteFilter`(낱말 모두 일치, 제목 시작 > 단어 시작 > 포함 > 분류·키워드 > 글자 순서, 같은 점수는 최근·원래 순서, 꺼진 명령은 아래), `CommandHistory`(command-history.txt, 30개) (테스트 `CommandPaletteTests`)
+│   ├── UserCommands.cs             — 사용자 명령: `UserCommand`(run/open), `UserCommandStore`(user-commands.json, 읽기 실패는 오류 문구로 돌려줌·쓰기는 `SettingsFile`), `UserCommandExpander`(환경 변수 → `{path}`·`{other}`·`{file}`·`{name}`·`{files}`) (테스트 `CommandPaletteTests`)
 │   ├── PathCopyFormatter.cs        — 경로 복사 형식(전체·따옴표·이름·상위 폴더·저장소/반대편 패널 기준 상대·UNC), 구분자, 대체 규칙, Windows 경로 루트·상대 경로 계산 (순수 로직, OS와 무관하게 같은 결과)
 │   ├── PathCopyService.cs          — 경로 복사의 Windows 쪽: 저장소 찾기(.git 폴더/파일), UNC 변환(WNetGetUniversalName → WNetGetConnection), 텍스트만 클립보드, 셸·WPF 메뉴 항목 만들기, 단축키 표시
 │   ├── PathCopySettingsService.cs  — 경로 복사 설정 저장 (path-copy-settings.xml: 단축키 형식·경로 구분자, `Current`, SettingsFile 사용·실패는 예외)
@@ -169,10 +171,13 @@ Folderss/
 ├── ArchiveDialogs.cs               — `ArchiveExtractDialog`·`ArchiveCompressDialog`(GitDialogBase 상속), `ArchiveProgressWindow`(0.4초 넘는 작업만, 취소), `ArchiveOperations`(백그라운드 실행·오류 알림·zip 이름 폴더 풀기)
 ├── MainWindow.Perspectives.cs      — (partial) 퍼스펙티브: 메인 창을 파일 화면(DockManager)과 메인 창에 띄운 플러그인·Git 화면 사이에서 전환, 제목 표시줄 전환 버튼, Ctrl+F8, 플러그인 예외 시 떼어 내기
 ├── MainWindow.OpenExternal.cs      — (partial) 폴더 패널 밖 파일·폴더 열기: `+ 새 패널` 탭 ▾·우클릭 메뉴(새 패널·폴더 열기·파일 열기·경로 열기), Ctrl+O, 문서 탭 줄에 끌어다 놓기. 파일 → `OpenViewerTab`, 폴더 → `AddFolderPanel`
+├── MainWindow.CommandPalette.cs    — (partial) 명령 팔레트(Ctrl+Shift+P, #93): 팔레트를 열 때마다 명령 목록을 만들어(`BuildPaletteCommands`, 기존 메뉴 핸들러 연결 + 플러그인·테마·사용자 명령) `CommandPaletteWindow`에 넘김, 최근 기록 저장, 사용자 명령 실행(`RunUserCommand`)
+├── CommandPaletteWindow.xaml/.cs   — 명령 팔레트 창(테두리 없는 비모달, 소유 창 위쪽 가운데). 검색 입력 + 목록, ↑↓·PageUp/Down·Enter·Esc, 비활성화(창 밖 클릭)되면 닫힘. 고른 명령은 닫힌 뒤 `CommandChosen`으로
+├── SettingsWindow.UserCommands.cs  — (partial) 설정 > 명령 팔레트: 사용자 명령 등록·편집·삭제·순서. 바꿨을 때만 `TrySave("사용자 명령", user-commands.json)`
 ├── MainWindow.RuntimeWatch.cs      — (partial) 실행 중 .NET 런타임 교체 감지(1분 타이머) → 재시작 안내, 예 → 종료 절차 후 App.OnExit에서 다시 실행
 ├── MainWindow.Archive.cs           — MainWindow의 zip 연결: 파일 작업 가드(`BlockedInArchive`), 이동·복사 처리, 반대편 패널, 결과 선택, ⋯ 메뉴 `압축 풀기…`·`zip으로 압축…`
 ├── DiffReportDialog.cs             — HTML 보고서 형식 선택 대화상자 + 저장 흐름(`DiffReportExporter`)
-├── SettingsWindow.xaml/.cs         — 설정 창 (테마, 단축키, 뷰어, 열기 프로그램, 콘솔, Git, 비교, 캡쳐, 네트워크, 경로 복사, 플러그인)
+├── SettingsWindow.xaml/.cs         — 설정 창 (테마, 단축키, 뷰어, 열기 프로그램, 콘솔, Git, 비교, 캡쳐, 네트워크, 경로 복사, 명령 팔레트, 플러그인)
 ├── KeyCaptureWindow.cs             — 단축키 입력 캡처 팝업
 ├── CaptureOverlayWindow.cs         — 화면 캡쳐: 가상 화면 전체를 GDI로 찍고(`CaptureVirtualScreen`) 모든 모니터를 덮는 창에 깔아 드래그로 영역 선택, 코드로 구성
 ├── CaptureResultWindow.cs          — 화면 캡쳐 결과 팝업(비모달): 편집 도구 줄, 클립보드 복사, 활성 폴더에 빠른 저장, ▾ 메뉴(다른 이름으로 저장, 기본 저장 폴더 탐색기로 열기), 저장 후 탐색기 열기 확인 (`SettingsFile.Write`로 임시 파일 후 교체), 편집 후 미저장 닫기 확인. 같은 파일에 `CaptureResizeDialog`(GitDialogBase 상속)
@@ -305,6 +310,15 @@ Folderss/
 - 사용자 커스터마이징을 XML로 `%LOCALAPPDATA%\Folderss\keybindings.xml`에 저장
 - `kb.Matches(e, "CommandId")` 패턴으로 MainWindow PreviewKeyDown에서 사용
 - **단축키 추가 시 연관 파일**: KeyBindingService.cs, MainWindow.xaml.cs, SettingsWindow
+- `Load`는 저장 파일에 없는 새 명령(새 버전에서 추가된 기본값)의 키가 사용자가 이미 다른 명령에 쓰는 키와 같으면 새 명령 쪽을 `None`으로 둔다(예: `CommandPalette` Ctrl+Shift+P). 같은 키 두 개는 설정 저장을 막으므로.
+
+### 명령 팔레트 (CommandPaletteWindow / MainWindow.CommandPalette, #93)
+- `Ctrl+Shift+P`(`CommandPalette`)는 `Window_PreviewKeyDown`에서 `NextPerspective` 바로 다음, 플러그인 퍼스펙티브·콘솔·뷰어 단축키 검사보다 **앞**에서 처리한다 — 어디서나 열리고, 그 키는 플러그인·콘솔·뷰어로 가지 않는다.
+- 명령은 새 기능이 아니라 ⋯ 메뉴·단축키 핸들러를 부르는 람다다. 팔레트를 열 때마다 다시 만든다(플러그인 `PluginManager.ListInstalled`, `ThemeManager.Themes`, `user-commands.json`, 퍼스펙티브 상태).
+- 퍼스펙티브 규칙: ⋯ 메뉴 `Tag="global"`에 해당하는 명령은 `Global(...)`, 활성 폴더 패널·도킹 영역 대상은 `Pane(...)` — 플러그인 퍼스펙티브가 보이면 `IsEnabled = false` + 이유. 사용자 명령은 치환자·비운 작업 폴더·경로 열기를 쓰면 패널 대상으로 본다.
+  **⋯ 메뉴에 항목을 추가하면 팔레트에도 같은 Global/Pane 구분으로 넣을지 검토한다.**
+- 고른 명령은 팔레트가 닫힌 뒤 `Dispatcher.BeginInvoke(Input)`로 실행(대화상자 소유자·포커스가 메인 창). 실행 예외는 메시지 상자.
+- 최근 기록(`command-history.txt`) 읽기·쓰기 실패는 명령 실행을 막지 않고 디버그 출력에 남긴다(설정이 아니라 순서 힌트라서).
 
 ### 경로 복사 (PathCopyFormatter / PathCopyService / FolderBrowser.PathCopy)
 - 진입점 세 곳이 같은 `FolderBrowser.CopyPaths`로 모인다: 파일 목록·트리뷰 셸 우클릭 메뉴 맨 위 `경로 복사 ▸`(`BuildPathCopyShellMenu`),

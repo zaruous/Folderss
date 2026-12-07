@@ -152,6 +152,7 @@ SystemColors 오버라이드 4쌍도 반드시 포함.
 ### ⋯ 메뉴 항목 추가 시
 - 플러그인 퍼스펙티브가 보이는 동안 ⋯ 메뉴는 `Tag="global"`이 아닌 최상위 항목을 끈다(숨겨진 폴더 패널에 작업이 가지 않게, `UpdateMainMenuForPerspective`).
   활성 패널과 무관한 새 항목(창 열기·설정 등)이면 `Tag="global"`을 붙인다.
+- 명령 팔레트(Ctrl+Shift+P, `MainWindow.CommandPalette.cs` `BuildPaletteCommands`)에도 같은 핸들러로 넣을지 검토한다. `Tag="global"`이면 `Global(...)`, 아니면 `Pane(...)`(퍼스펙티브 중 꺼짐)로 맞춘다.
 
 ### ContextMenu 스타일
 WPF 기본 `ContextMenu`는 `SystemDropShadowChrome`으로 테두리가 두껍게 보임.

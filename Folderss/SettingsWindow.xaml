@@ -96,6 +96,9 @@
                     <ListBoxItem Tag="PathCopy">
                         <TextBlock Text="경로 복사"/>
                     </ListBoxItem>
+                    <ListBoxItem Tag="Commands">
+                        <TextBlock Text="명령 팔레트"/>
+                    </ListBoxItem>
                     <ListBoxItem Tag="Plugins">
                         <TextBlock Text="플러그인"/>
                     </ListBoxItem>
@@ -509,6 +512,116 @@
                             <Button Content="새 항목" Click="OpenWithNew_Click" Padding="10,4" Margin="0,0,8,0"/>
                             <Button Content="저장" Click="OpenWithSaveEntry_Click" Padding="10,4" Margin="0,0,8,0"/>
                             <Button Content="삭제" Click="OpenWithDelete_Click" Padding="10,4"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <!-- 명령 팔레트: 사용자 명령 (SettingsWindow.UserCommands.cs) -->
+                <Grid x:Name="CommandsPanel" Margin="24,16" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="명령 팔레트 — 사용자 명령" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+
+                    <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                        <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}"
+                                   Text="명령 팔레트(Ctrl+Shift+P)의 &quot;사용자:&quot; 항목으로 나옵니다. 프로그램 실행은 셸 실행이라 .exe·.bat·문서·URL을 모두 쓸 수 있고, 경로 열기는 파일이면 뷰어 탭, 폴더면 새 폴더 패널로 엽니다."/>
+                        <TextBlock FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource SecondaryText}"
+                                   Text="치환자: {path} 활성 패널 폴더 · {other} 반대편 패널 폴더 · {file} 첫 선택 항목 경로 · {name} 그 이름 · {files} 선택 항목 모두(각각 따옴표). {files} 말고는 따옴표가 붙지 않으니 &quot;{file}&quot;처럼 감싸세요. %USERPROFILE% 같은 환경 변수도 됩니다."/>
+                        <TextBlock x:Name="UserCommandsErrorText" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+                    </StackPanel>
+
+                    <ListView x:Name="UserCommandList"
+                              Grid.Row="2"
+                              SelectionMode="Single"
+                              BorderThickness="1"
+                              BorderBrush="{DynamicResource BorderBrush}"
+                              SelectionChanged="UserCommandList_SelectionChanged">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="이름" Width="140" DisplayMemberBinding="{Binding Name}"/>
+                                <GridViewColumn Header="종류" Width="90" DisplayMemberBinding="{Binding KindDisplayName}"/>
+                                <GridViewColumn Header="대상" Width="200" DisplayMemberBinding="{Binding Target}"/>
+                                <GridViewColumn Header="인수" Width="140" DisplayMemberBinding="{Binding Arguments}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <Grid Grid.Row="3" Margin="0,10,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="160"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="이름" FontSize="11" Margin="0,0,0,3" Foreground="{DynamicResource SecondaryText}"/>
+                                <TextBox x:Name="UserCommandNameBox" Padding="6,4"
+                                         BorderBrush="{DynamicResource BorderBrush}"
+                                         Background="{DynamicResource ControlBackground}"
+                                         Foreground="{DynamicResource PrimaryText}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="종류" FontSize="11" Margin="0,0,0,3" Foreground="{DynamicResource SecondaryText}"/>
+                                <ComboBox x:Name="UserCommandKindCombo" SelectionChanged="UserCommandKindCombo_SelectionChanged">
+                                    <ComboBoxItem Tag="run" Content="프로그램 실행"/>
+                                    <ComboBoxItem Tag="open" Content="경로 열기"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Grid.Row="1" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="140"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="UserCommandTargetLabel" Text="프로그램" FontSize="11" Margin="0,0,0,3" Foreground="{DynamicResource SecondaryText}"/>
+                                <DockPanel>
+                                    <Button Content="찾기" DockPanel.Dock="Right" Margin="4,0,0,0" Padding="8,4" Click="UserCommandBrowse_Click"/>
+                                    <TextBox x:Name="UserCommandTargetBox" Padding="6,4"
+                                             BorderBrush="{DynamicResource BorderBrush}"
+                                             Background="{DynamicResource ControlBackground}"
+                                             Foreground="{DynamicResource PrimaryText}"/>
+                                </DockPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="인수 (프로그램 실행)" FontSize="11" Margin="0,0,0,3" Foreground="{DynamicResource SecondaryText}"/>
+                                <TextBox x:Name="UserCommandArgsBox" Padding="6,4"
+                                         BorderBrush="{DynamicResource BorderBrush}"
+                                         Background="{DynamicResource ControlBackground}"
+                                         Foreground="{DynamicResource PrimaryText}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="작업 폴더 (비우면 {path})" FontSize="11" Margin="0,0,0,3" Foreground="{DynamicResource SecondaryText}"/>
+                                <TextBox x:Name="UserCommandWorkDirBox" Padding="6,4"
+                                         BorderBrush="{DynamicResource BorderBrush}"
+                                         Background="{DynamicResource ControlBackground}"
+                                         Foreground="{DynamicResource PrimaryText}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Grid.Row="2" Orientation="Horizontal">
+                            <Button Content="새 항목" Click="UserCommandNew_Click" Padding="10,4" Margin="0,0,8,0"/>
+                            <Button Content="항목 저장" Click="UserCommandSaveEntry_Click" Padding="10,4" Margin="0,0,8,0"
+                                    ToolTip="목록에 반영합니다. 파일에는 아래 저장·적용을 누를 때 씁니다."/>
+                            <Button Content="삭제" Click="UserCommandDelete_Click" Padding="10,4" Margin="0,0,8,0"/>
+                            <Button Content="위로" Click="UserCommandMoveUp_Click" Padding="10,4" Margin="0,0,8,0"/>
+                            <Button Content="아래로" Click="UserCommandMoveDown_Click" Padding="10,4"/>
                         </StackPanel>
                     </Grid>
                 </Grid>

@@ -1915,6 +1915,14 @@ namespace Folderss
                 return;
             }
 
+            // 명령 팔레트는 어디서나(플러그인 퍼스펙티브·콘솔·뷰어 포커스 포함) 연다. 패널 대상 명령은 팔레트 안에서 끈다.
+            if (kb.Matches(e, "CommandPalette"))
+            {
+                ShowCommandPalette();
+                e.Handled = true;
+                return;
+            }
+
             // 플러그인 퍼스펙티브가 보이는 동안 본체 단축키는 숨겨진 패널을 대상으로 하므로 처리하지 않고 플러그인에 넘긴다.
             if (IsPluginPerspectiveActive)
                 return;

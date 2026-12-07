@@ -1,0 +1,124 @@
+<Window x:Class="Folderss.CommandPaletteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="명령 팔레트"
+        Width="640"
+        SizeToContent="Height"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="Manual"
+        Background="{DynamicResource SurfaceBackground}"
+        Foreground="{DynamicResource PrimaryText}"
+        BorderBrush="{DynamicResource BorderBrush}"
+        BorderThickness="1"
+        FontFamily="{DynamicResource AppFontFamily}"
+        FontSize="13"
+        TextOptions.TextFormattingMode="Display"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Deactivated="Window_Deactivated">
+    <DockPanel Margin="8">
+        <Grid DockPanel.Dock="Top">
+            <TextBox x:Name="QueryBox"
+                     Padding="8,6"
+                     Background="{DynamicResource ControlBackground}"
+                     Foreground="{DynamicResource PrimaryText}"
+                     BorderBrush="{DynamicResource AccentBrush}"
+                     CaretBrush="{DynamicResource PrimaryText}"
+                     TextChanged="QueryBox_TextChanged"/>
+            <TextBlock x:Name="QueryHint"
+                       Text="명령 이름을 입력하세요 (예: 파일 열기, 테마, git, 플러그인)"
+                       Margin="11,0,0,0"
+                       VerticalAlignment="Center"
+                       IsHitTestVisible="False"
+                       Foreground="{DynamicResource DisabledTextBrush}"/>
+        </Grid>
+
+        <TextBlock x:Name="StatusText"
+                   DockPanel.Dock="Bottom"
+                   Margin="4,6,4,0"
+                   FontSize="11"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource SecondaryText}"/>
+
+        <ListBox x:Name="CommandList"
+                 Margin="0,6,0,0"
+                 MaxHeight="440"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 Focusable="False"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.IsVirtualizing="True"
+                 VirtualizingPanel.VirtualizationMode="Recycling"
+                 PreviewMouseLeftButtonUp="CommandList_PreviewMouseLeftButtonUp">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Focusable" Value="False"/>
+                    <Setter Property="Padding" Value="8,5"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="Bd"
+                                        Background="Transparent"
+                                        CornerRadius="3"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectionBrush}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="TitleText" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding CategoryPrefix, Mode=OneWay}" Foreground="{DynamicResource SecondaryText}"/><Run Text="{Binding Command.Title, Mode=OneWay}"/>
+                            </TextBlock>
+                            <TextBlock x:Name="DescriptionText"
+                                       Text="{Binding Detail, Mode=OneWay}"
+                                       FontSize="11"
+                                       Margin="0,1,0,0"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource SecondaryText}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
+                            <TextBlock Text="최근"
+                                       FontSize="11"
+                                       Margin="0,1,8,0"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Visibility="{Binding RecentVisibility, Mode=OneWay}"/>
+                            <TextBlock Text="{Binding Command.Shortcut, Mode=OneWay}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource SecondaryText}"/>
+                        </StackPanel>
+                    </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Command.IsEnabled}" Value="False">
+                            <Setter TargetName="TitleText" Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
+                            <Setter TargetName="DescriptionText" Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Detail}" Value="">
+                            <Setter TargetName="DescriptionText" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

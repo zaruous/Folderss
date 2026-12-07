@@ -51,6 +51,7 @@ namespace Folderss.Services
                 new KeyBindingEntry { CommandId = "PanelMaximize",  DisplayName = "패널 최대화 토글", Key = Key.F11 },
                 new KeyBindingEntry { CommandId = "UndoFileOperation", DisplayName = "실행 취소 (파일 작업)", Key = Key.Z, Modifiers = ModifierKeys.Control },
                 new KeyBindingEntry { CommandId = "NextPerspective", DisplayName = "다음 퍼스펙티브 (파일 ↔ 플러그인)", Key = Key.F8, Modifiers = ModifierKeys.Control },
+                new KeyBindingEntry { CommandId = "CommandPalette",  DisplayName = "명령 팔레트",      Key = Key.P,     Modifiers = ModifierKeys.Control | ModifierKeys.Shift },
             };
         }
 
@@ -69,6 +70,7 @@ namespace Folderss.Services
 
                 // Merge: start from defaults so new commands always appear
                 var merged = GetDefaults();
+                var added = new List<KeyBindingEntry>();
                 foreach (var def in merged)
                 {
                     var s = saved.FirstOrDefault(b => b.CommandId == def.CommandId);
@@ -77,6 +79,17 @@ namespace Folderss.Services
                         def.Key = s.Key;
                         def.Modifiers = s.Modifiers;
                     }
+                    else
+                    {
+                        added.Add(def);
+                    }
+                }
+                // 새 버전에서 추가된 명령의 기본 키를 사용자가 이미 다른 명령에 지정했으면 새 명령 쪽을 비운다
+                // (예: Ctrl+Shift+P를 직접 쓰던 사용자 — 설정 창에서 다시 지정할 수 있다). 같은 키 두 개는 설정 저장도 막는다.
+                foreach (var def in added)
+                {
+                    if (def.Key != Key.None && merged.Any(b => !added.Contains(b) && b.Key == def.Key && b.Modifiers == def.Modifiers))
+                        def.Key = Key.None;
                 }
                 _bindings = merged;
             }
