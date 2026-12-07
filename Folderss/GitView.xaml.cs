@@ -917,10 +917,23 @@ namespace Folderss
             if (row == null)
                 return;
 
+            // 이미지 파일 하나의 비교는 "Binary files … differ" 대신 변경 전/후 그림으로 보인다(#90).
+            if (GitImageDiff.IsImageRequest(diff))
+            {
+                await view.LoadImageDiffAsync(diff, row.RootPath, _lifetime.Token);
+                return;
+            }
+
             var request = view.BeginLoad(diff);
             try
             {
                 var (result, text) = await RunDiffAsync(row, diff, view.ViewMode, _lifetime.Token);
+                if (text != null && diff.Paths?.Count is 1 or 2 && GitImageDiff.HasBinaryLine(text))
+                {
+                    // 이미지가 아닌 바이너리 파일 하나: 양쪽 크기를 읽어 "바이너리 파일 (12.0 KB → 15.0 KB)" 줄을 붙인다(내용은 읽지 않음).
+                    var (oldSide, newSide) = await GitImageDiff.ReadSidesAsync(row.RootPath, diff, 0, _lifetime.Token);
+                    text = GitImageDiff.AnnotateBinary(text, GitImageDiff.DescribeBinary(oldSide, newSide));
+                }
                 if (text != null)
                 {
                     view.Complete(request, text, diff.EmptyMessage);
@@ -1426,6 +1439,12 @@ namespace Folderss
                 return;
 
             var title = "변경 없음 (현재 내용): " + entry.Path;
+            if (GitImageDiff.IsImagePath(entry.Path))
+            {
+                // 이미지는 작업 트리 그림으로(#90). 늦게 온 결과는 GitDiffView가 버린다.
+                await ChangesDiff.LoadImageContentAsync(title, row.RootPath, GitDiffCommands.WorkTreeSide, entry.Path, _lifetime.Token);
+                return;
+            }
             var full = Path.Combine(row.RootPath, entry.Path.Replace('/', Path.DirectorySeparatorChar));
             var fallback = ResolveFallbackEncoding();
             ChangesDiff.ShowLines(title, new List<GitDiffLine>(), "불러오는 중…");
@@ -1717,6 +1736,12 @@ namespace Folderss
             if (entry.Kind == GitChangeKind.Deleted)
             {
                 view.ShowLines(title, new List<GitDiffLine>(), "삭제된 파일입니다. 'diff 보기'를 켜면 이전 내용을 볼 수 있습니다.");
+                return;
+            }
+            if (GitImageDiff.IsImagePath(entry.Path))
+            {
+                // 이미지는 그 리비전 시점 그림으로(#90). 변경 전/후는 'diff 보기'.
+                await view.LoadImageContentAsync(title, row.RootPath, revision, entry.Path, _lifetime.Token);
                 return;
             }
 

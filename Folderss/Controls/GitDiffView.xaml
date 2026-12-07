@@ -134,6 +134,42 @@
                          KeyDown="LineList_KeyDown"
                          ToolTip="Ctrl+C: 선택한 줄 복사"/>
             </DockPanel>
+            <!-- 이미지 비교(#90): 파일 하나 비교가 이미지면 diff 줄 대신 변경 전/후 그림을 양옆에(새 파일은 후만, 삭제는 전만). 영역보다 크면 비율 유지 축소. -->
+            <Grid x:Name="ImagePane" Grid.ColumnSpan="3" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="OldImageColumn" Width="*"/>
+                    <ColumnDefinition x:Name="ImageGapColumn" Width="8"/>
+                    <ColumnDefinition x:Name="NewImageColumn" Width="*"/>
+                </Grid.ColumnDefinitions>
+                <DockPanel x:Name="OldImagePanel" Grid.Column="0">
+                    <TextBlock x:Name="OldImageHeader" DockPanel.Dock="Top" Margin="2,0,2,0" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PrimaryText}"/>
+                    <TextBlock x:Name="OldImageInfo" DockPanel.Dock="Top" Margin="2,0,2,4"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource SecondaryText}"/>
+                    <Border BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource PanelBackground}">
+                        <Grid>
+                            <Image x:Name="OldImage" Stretch="Uniform" StretchDirection="DownOnly" Margin="4"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock x:Name="OldImageMessage" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12"
+                                       TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource SecondaryText}"/>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+                <DockPanel x:Name="NewImagePanel" Grid.Column="2">
+                    <TextBlock x:Name="NewImageHeader" DockPanel.Dock="Top" Margin="2,0,2,0" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PrimaryText}"/>
+                    <TextBlock x:Name="NewImageInfo" DockPanel.Dock="Top" Margin="2,0,2,4"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource SecondaryText}"/>
+                    <Border BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource PanelBackground}">
+                        <Grid>
+                            <Image x:Name="NewImage" Stretch="Uniform" StretchDirection="DownOnly" Margin="4"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock x:Name="NewImageMessage" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12"
+                                       TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource SecondaryText}"/>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+            </Grid>
             <TextBlock x:Name="MessageText"
                        Grid.ColumnSpan="3"
                        HorizontalAlignment="Center"
