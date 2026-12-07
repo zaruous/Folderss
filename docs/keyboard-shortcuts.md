@@ -37,6 +37,7 @@
 | `ShowSearch` | 파일 검색 | `Ctrl+F` | MainWindow | 파일 검색 창 열기 (파일명·파일 내용 대상 체크, 동시 검색 가능, 와일드카드 패턴) |
 | `PanelMaximize` | 패널 최대화 토글 | `F11` | MainWindow | 활성 패널/문서 최대화 토글 |
 | `NextPerspective` | 다음 퍼스펙티브 (파일 ↔ 플러그인) | `Ctrl+F8` | MainWindow (`MainWindow.Perspectives.cs`) | 메인 창에 띄운 플러그인 퍼스펙티브가 있을 때만: 파일 → 열린 플러그인들 → 파일 순으로 전환. 플러그인 퍼스펙티브가 보이는 동안 다른 본체 단축키는 처리하지 않고 플러그인에 넘김 |
+| `CommandPalette` | 명령 팔레트 | `Ctrl+Shift+P` | MainWindow (`MainWindow.CommandPalette.cs`) | 명령 팔레트를 열고 닫음(열린 팔레트에서 다시 누르면 닫기). `NextPerspective` 다음, 퍼스펙티브·콘솔·뷰어 검사보다 먼저 처리하므로 플러그인 화면·콘솔·뷰어에 포커스가 있어도 열리고 그 키는 그쪽으로 가지 않음. 이전 버전에서 사용자가 Ctrl+Shift+P를 다른 명령에 지정해 두었으면 `KeyBindingService.Load`가 이 명령 키를 비움 |
 | `UndoFileOperation` | 실행 취소 (파일 작업) | `Ctrl+Z` | MainWindow | 폴더 패널 포커스(텍스트 입력 중 아님)일 때 메인 패널의 마지막 파일 작업(복사·이동·휴지통 삭제·이름 변경·새 폴더·새 파일)을 확인 창을 거쳐 되돌림. ⋯ 메뉴 `실행 취소: …`와 같은 명령(`MainWindow.UndoLastFileOperation`). 경로·필터 입력란에서는 텍스트 되돌리기, 뷰어·캡쳐 편집 창은 각자 처리 |
 
 ---
@@ -49,6 +50,15 @@
 |----|------|------|
 | `Enter` | 선택된 항목 열기 (더블클릭과 동일) | 하드코딩 |
 | `Backspace` | 상위 폴더로 이동 | 하드코딩 |
+
+### CommandPaletteWindow (명령 팔레트)
+
+| 키 | 동작 | 비고 |
+|----|------|------|
+| `↑` / `↓` | 이전 / 다음 명령 (끝에서 반대쪽으로) | 하드코딩 |
+| `PageUp` / `PageDown` | 한 화면 위 / 아래 (끝에서 멈춤) | 하드코딩 |
+| `Enter` | 고른 명령 실행 (꺼진 명령이면 이유 표시) | 하드코딩 |
+| `Esc` | 닫기 (창 밖 클릭도 닫기) | 하드코딩 |
 
 ### FavoritesPanel (즐겨찾기 패널)
 

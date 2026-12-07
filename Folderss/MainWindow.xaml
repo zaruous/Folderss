@@ -86,6 +86,9 @@
                         Click="MainMenuButton_Click">
                     <Button.ContextMenu>
                         <ContextMenu x:Name="MainContextMenu">
+                            <MenuItem Tag="global" Header="명령 팔레트..." InputGestureText="Ctrl+Shift+P" Click="ShowCommandPalette_Click"
+                                      ToolTip="명령 이름을 입력해 파일·패널·플러그인·테마·설정·사용자 명령을 실행합니다."/>
+                            <Separator/>
                             <MenuItem Header="폴더 패널 추가..." InputGestureText="Ctrl+T" Click="AddFolderPanel_Click"/>
                             <MenuItem Header="파일 열기..." InputGestureText="Ctrl+O" Click="OpenExternalFile_Click" Tag="global"
                                       ToolTip="폴더 패널 밖의 파일을 골라 뷰어 탭으로 엽니다."/>
