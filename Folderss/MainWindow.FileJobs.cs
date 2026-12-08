@@ -204,6 +204,9 @@ namespace Folderss
         /// <summary>작업이 끝나면 패널을 새로 고치고, 실패·남긴 항목을 모아 한 번 알린다(취소한 작업은 알리지 않음).</summary>
         private void OnFileJobFinished(FileJob job)
         {
+            // 트리는 감시하지 않으므로 삭제·이동으로 없어진 폴더를 직접 뺀다.
+            foreach (var pane in GetFolderBrowsers())
+                pane.PruneMissingTreeItems();
             RefreshBothPanes();
             var snapshot = job.Snapshot();
             if (snapshot.State == FileJobState.Cancelled && snapshot.Errors.Count == 0)
