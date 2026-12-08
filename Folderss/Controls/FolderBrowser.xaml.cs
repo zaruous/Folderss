@@ -345,6 +345,18 @@ namespace Folderss.Controls
                 return;
             }
 
+            // 보고 있던 폴더가 지워졌으면(트리에서 지운 폴더를 보고 있던 경우 등) 남아 있는 가장 가까운 상위 폴더로 옮긴다.
+            // 상위가 하나도 없으면(네트워크 끊김 등) 그대로 두어 아래에서 오류를 알린다.
+            if (!Directory.Exists(CurrentPath))
+            {
+                var existingParent = FindExistingAncestor(CurrentPath);
+                if (existingParent != null)
+                {
+                    NavigateTo(existingParent, false);
+                    return;
+                }
+            }
+
             try
             {
                 var entries = new List<FileSystemItem>();
@@ -442,6 +454,7 @@ namespace Folderss.Controls
             {
                 if (TryNavigateIntoArchive(fullPath, addHistory))
                     return;
+                RemoveMissingTreePath(fullPath);
                 MessageBox.Show("폴더가 존재하지 않습니다.", "Folderss", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -853,8 +866,15 @@ namespace Folderss.Controls
             if (item == null)
                 return;
 
-            EnsureTreeChildrenLoaded(item);
             e.Handled = true;
+            var path = item.Tag as string;
+            if (!string.IsNullOrWhiteSpace(path) && !Directory.Exists(path))
+            {
+                Dispatcher.BeginInvoke(new Action(() => RemoveMissingTreeItem(item)));
+                return;
+            }
+
+            EnsureTreeChildrenLoaded(item);
         }
 
         private void EnsureTreeChildrenLoaded(TreeViewItem item)
@@ -942,6 +962,13 @@ namespace Folderss.Controls
             if (TryOpenArchiveItem(item))
                 return;
 
+            // 목록을 읽은 뒤 다른 곳에서 지워진 항목이면 열지 않고 목록(폴더면 트리도)에서 뺀다.
+            if (item.IsDirectory ? !Directory.Exists(item.FullPath) : !File.Exists(item.FullPath))
+            {
+                RemoveMissingListItem(item);
+                return;
+            }
+
             if (item.IsDirectory)
             {
                 NavigateTo(item.FullPath);
@@ -963,6 +990,15 @@ namespace Folderss.Controls
             {
                 MessageBox.Show(exception.Message, "파일을 열 수 없습니다", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void RemoveMissingListItem(FileSystemItem item)
+        {
+            _items.Remove(item);
+            if (item.IsDirectory)
+                RemoveMissingTreePath(item.FullPath);
+            ApplyFilter();
+            UpdateStatusText();
         }
 
         private void FileList_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -2013,6 +2049,13 @@ namespace Folderss.Controls
                 return;
             }
 
+            // 다른 곳에서 지워진 폴더면 경고 대신 트리에서 뺀다. 선택 변경 처리 중에 항목을 떼면 TreeView가 꼬이므로 다음 틱에 처리한다.
+            if (!Directory.Exists(selectedPath) && !File.Exists(selectedPath))
+            {
+                Dispatcher.BeginInvoke(new Action(() => RemoveMissingTreeItem(selectedItem)));
+                return;
+            }
+
             _treeNavigationInProgress = true;
             try
             {
@@ -2085,6 +2128,151 @@ namespace Folderss.Controls
             }
 
             e.Handled = true;
+        }
+
+        /// <summary>
+        /// 존재하지 않는 폴더 항목을 트리에서 뺀다. 상위 폴더도 함께 사라졌으면 남아 있는 가장 가까운 상위까지 올라가 뺀다.
+        /// 루트까지 없으면 트리를 다시 만든다(루트가 없으면 빈 트리).
+        /// </summary>
+        private void RemoveMissingTreeItem(TreeViewItem item)
+        {
+            var target = item;
+            while (target != null)
+            {
+                var parent = ItemsControl.ItemsControlFromItemContainer(target);
+                if (parent == null)
+                    return; // 이미 트리에서 떨어진 항목
+                if (!(parent is TreeViewItem parentItem))
+                {
+                    RebuildFolderTree();
+                    return;
+                }
+
+                var parentPath = parentItem.Tag as string;
+                if (!string.IsNullOrWhiteSpace(parentPath) && Directory.Exists(parentPath))
+                {
+                    parentItem.Items.Remove(target);
+                    _updatingTreeSelection = true;
+                    try
+                    {
+                        parentItem.IsSelected = true;
+                    }
+                    finally
+                    {
+                        _updatingTreeSelection = false;
+                    }
+                    SelectTreePath(CurrentPath);
+                    return;
+                }
+
+                target = parentItem;
+            }
+        }
+
+        /// <summary>
+        /// 트리에 포커스가 있을 때 트리에서 고른 폴더(Delete 키 대상). 트리가 안 보이거나 포커스가 없으면 null.
+        /// </summary>
+        public string GetFolderTreeSelectedPath()
+        {
+            if (!_treeViewVisible || !FolderTree.IsKeyboardFocusWithin)
+                return null;
+            var item = FolderTree.SelectedItem as TreeViewItem;
+            var path = item == null ? null : item.Tag as string;
+            return string.IsNullOrWhiteSpace(path) ? null : path;
+        }
+
+        public bool IsTreeRootPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(_treeRootPath))
+                return false;
+            return string.Equals(
+                Path.TrimEndingDirectorySeparator(path),
+                Path.TrimEndingDirectorySeparator(_treeRootPath),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>파일 작업(삭제·이동 등)이 끝난 뒤 이미 읽어 둔 트리 항목 중 없어진 폴더를 뺀다.</summary>
+        public void PruneMissingTreeItems()
+        {
+            if (!_treeViewVisible || FolderTree.Items.Count == 0)
+                return;
+            if (!string.IsNullOrWhiteSpace(_treeRootPath) && !Directory.Exists(_treeRootPath))
+            {
+                RebuildFolderTree();
+                return;
+            }
+
+            var removed = false;
+            foreach (var rootObject in FolderTree.Items)
+            {
+                if (rootObject is TreeViewItem rootItem)
+                    removed |= PruneMissingChildren(rootItem);
+            }
+            if (removed)
+                SelectTreePath(CurrentPath);
+        }
+
+        private static bool PruneMissingChildren(TreeViewItem owner)
+        {
+            var removed = false;
+            foreach (var child in owner.Items.OfType<TreeViewItem>().ToList())
+            {
+                var path = child.Tag as string;
+                if (string.IsNullOrWhiteSpace(path))
+                    continue; // 아직 읽지 않은 자리표시 항목
+                if (!Directory.Exists(path))
+                {
+                    owner.Items.Remove(child);
+                    removed = true;
+                    continue;
+                }
+                removed |= PruneMissingChildren(child);
+            }
+            return removed;
+        }
+
+        private static string FindExistingAncestor(string path)
+        {
+            try
+            {
+                var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path));
+                while (!string.IsNullOrEmpty(parent))
+                {
+                    if (Directory.Exists(parent))
+                        return parent;
+                    parent = Path.GetDirectoryName(parent);
+                }
+            }
+            catch (ArgumentException)
+            {
+            }
+            return null;
+        }
+
+        private void RemoveMissingTreePath(string path)
+        {
+            if (!_treeViewVisible || string.IsNullOrWhiteSpace(path))
+                return;
+
+            var item = FindLoadedTreeItem(FolderTree, path);
+            if (item != null)
+                RemoveMissingTreeItem(item);
+        }
+
+        private static TreeViewItem FindLoadedTreeItem(ItemsControl owner, string path)
+        {
+            foreach (var childObject in owner.Items)
+            {
+                var child = childObject as TreeViewItem;
+                var childPath = child == null ? null : child.Tag as string;
+                if (string.IsNullOrWhiteSpace(childPath))
+                    continue;
+                if (string.Equals(childPath, path, StringComparison.OrdinalIgnoreCase))
+                    return child;
+                if (path.StartsWith(childPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    return FindLoadedTreeItem(child, path);
+            }
+            return null;
         }
 
         private void RefreshTreeAfterShellAction(TreeViewItem item)

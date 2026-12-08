@@ -1613,6 +1613,14 @@ namespace Folderss
 
         private void DeleteSelected(bool permanently)
         {
+            // 트리에 포커스가 있으면 파일 목록 선택이 아니라 트리에서 고른 폴더를 지운다.
+            var treePath = ActivePane.GetFolderTreeSelectedPath();
+            if (treePath != null)
+            {
+                DeleteTreeFolder(treePath, permanently);
+                return;
+            }
+
             if (BlockedInArchive("삭제할 수 없습니다"))
                 return;
             var selected = ActivePane.SelectedItems.ToList();
@@ -1630,6 +1638,86 @@ namespace Folderss
 
             // 확인(휴지통 없는 위치는 영구 삭제 경고 + 확인 체크)과 백그라운드 실행 — MainWindow.FileJobs.cs
             QueueFileDelete(selected.Select(item => item.FullPath).ToList(), permanently);
+        }
+
+        /// <summary>트리에서 고른 폴더 안 항목이 이만큼 이상이면(= 하나라도 있으면) 일반 삭제 확인 전에 한 번 더 확인받는다.</summary>
+        private const int TreeDeleteManyItemsThreshold = 1;
+
+        /// <summary>셀 때 이만큼에서 멈춘다(아주 큰 폴더에서 화면이 오래 멈추지 않게).</summary>
+        private const int TreeDeleteCountLimit = 10000;
+
+        private void DeleteTreeFolder(string path, bool permanently)
+        {
+            if (ActivePane.IsTreeRootPath(path))
+            {
+                MessageBox.Show(this, "트리 맨 위 폴더(루트)는 트리뷰에서 삭제할 수 없습니다.\n상위 폴더에서 삭제하세요.",
+                    "Folderss", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (!Directory.Exists(path))
+            {
+                ActivePane.PruneMissingTreeItems();
+                return;
+            }
+
+            if (IsPathPinLocked(path))
+            {
+                ShowPinLockedMessage();
+                return;
+            }
+
+            if (!ConfirmDeleteFolderContents(path))
+                return;
+
+            QueueFileDelete(new List<string> { path }, permanently);
+        }
+
+        /// <summary>폴더 안에 항목이 있으면 개수를 보여 주고 확인 체크를 받는다. 빈 폴더면 바로 true.</summary>
+        private bool ConfirmDeleteFolderContents(string path)
+        {
+            int files = 0, folders = 0;
+            var reachedLimit = false;
+            try
+            {
+                var options = new EnumerationOptions
+                {
+                    RecurseSubdirectories = true,
+                    IgnoreInaccessible = true,
+                    AttributesToSkip = 0 // 숨김·시스템 파일도 함께 지워지므로 센다
+                };
+                foreach (var entry in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
+                {
+                    if (entry is DirectoryInfo)
+                        folders++;
+                    else
+                        files++;
+                    if (files + folders >= TreeDeleteCountLimit)
+                    {
+                        reachedLimit = true;
+                        break;
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // 다 세지 못해도 아래 일반 삭제 확인은 거친다.
+            }
+
+            if (files + folders < TreeDeleteManyItemsThreshold)
+                return true;
+
+            var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+            var countText = reachedLimit
+                ? string.Format("{0:N0}개 이상", TreeDeleteCountLimit)
+                : string.Format("{0:N0}개(파일 {1:N0}개 · 폴더 {2:N0}개)", files + folders, files, folders);
+            var dialog = new CompareConfirmDialog("폴더 삭제 확인",
+                string.Format("'{0}' 폴더 안에 하위 항목이 {1} 있습니다. 폴더를 지우면 이 항목이 모두 함께 삭제됩니다.", name, countText),
+                new List<string> { path },
+                "트리에서 고른 폴더 전체가 삭제됩니다. 지울 폴더가 맞는지 확인하세요.",
+                "하위 항목이 모두 함께 삭제된다는 것을 확인했습니다", required: true, okText: "계속")
+            { Owner = this };
+            return dialog.ShowDialog() == true;
         }
 
         private void Rename_Click(object sender, RoutedEventArgs e)
