@@ -104,6 +104,16 @@ namespace Folderss.Controls
             return selected.OrderBy(item => FileList.Items.IndexOf(item)).Select(item => item.FullPath).ToArray();
         }
 
+        /// <summary>목록에 지금 보이는 항목(필터 적용 후, 화면 순서). 명령 팔레트 '@'용.</summary>
+        public IReadOnlyList<FileSystemItem> CurrentItems
+        {
+            get
+            {
+                var view = CollectionViewSource.GetDefaultView(FileList.ItemsSource);
+                return view == null ? _items.ToList() : view.Cast<object>().OfType<FileSystemItem>().ToList();
+            }
+        }
+
         public IList<FileSystemItem> SelectedItems
         {
             get { return FileList.SelectedItems.Cast<FileSystemItem>().ToList(); }

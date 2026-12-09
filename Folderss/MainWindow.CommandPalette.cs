@@ -36,23 +36,21 @@ namespace Folderss
             }
 
             var history = LoadCommandHistory();
-            // '@' 파일 이름 찾기: 활성 패널의 실제 폴더(zip 안이면 zip이 있는 폴더) 아래. 퍼스펙티브 중에는 폴더 패널 명령처럼 끈다.
-            var pane = IsPluginPerspectiveActive ? null : ActivePane;
-            var fileSearchRoot = pane == null ? null : pane.FileSystemPath;
             var palette = new CommandPaletteWindow(
                 BuildPaletteCommands(),
                 history.RecentIds,
-                e => _keyBindingService.Matches(e, "CommandPalette"),
-                fileSearchRoot,
-                IsPluginPerspectiveActive ? PerspectiveDisabledReason : "파일을 찾을 폴더 패널이 없습니다.",
-                path => ActivePane.SelectAndScrollTo(path))
+                e => _keyBindingService.Matches(e, "CommandPalette"))
             {
                 Owner = this
             };
             palette.CommandChosen += command =>
             {
-                history.Record(command.Id);
-                SaveCommandHistory(history);
+                // 활성 폴더 항목('@')은 폴더마다 달라 최근 기록에 남기지 않는다.
+                if (!CommandPaletteFilter.IsFolderItem(command))
+                {
+                    history.Record(command.Id);
+                    SaveCommandHistory(history);
+                }
                 // 팔레트가 닫히고 메인 창이 다시 활성화된 뒤 실행한다(대화상자를 여는 명령의 소유자·포커스가 맞게).
                 Dispatcher.BeginInvoke(new Action(() => RunPaletteCommand(command)), DispatcherPriority.Input);
             };
@@ -223,6 +221,9 @@ namespace Folderss
             // ── 즐겨찾기 목록 ──
             AddFavoriteCommands(list, inPerspective);
 
+            // ── 활성 폴더 항목('@'에서만 보임) ──
+            AddFolderItemCommands(list, inPerspective);
+
             // ── 사용자 명령 ──
             AddUserCommands(list, inPerspective);
 
@@ -264,6 +265,31 @@ namespace Folderss
                         Execute = () => OpenFavoriteFromPalette(target)
                     });
                 }
+            }
+        }
+
+        /// <summary>활성 패널에 지금 보이는 항목마다 명령 하나. 디스크를 다시 읽지 않고, 고르면 패널에서 그 항목을 선택한다(실행하지 않음).</summary>
+        private void AddFolderItemCommands(List<PaletteCommand> list, bool inPerspective)
+        {
+            var pane = ActivePane;
+            if (pane == null)
+                return;
+
+            foreach (var item in pane.CurrentItems)
+            {
+                if (item == null || string.IsNullOrEmpty(item.FullPath))
+                    continue;
+                var path = item.FullPath;
+                list.Add(new PaletteCommand
+                {
+                    Id = CommandPaletteFilter.FolderItemIdPrefix + path,
+                    Category = item.IsDirectory ? "폴더" : "파일",
+                    Title = item.Name,
+                    Description = pane.CurrentPath,
+                    IsEnabled = !inPerspective,
+                    DisabledReason = inPerspective ? PerspectiveDisabledReason : null,
+                    Execute = () => pane.SelectAndScrollTo(path)
+                });
             }
         }
 

@@ -29,11 +29,11 @@ Ctrl+Shift+P로 이 프로그램만의 명령 팔레트를 연다. 명령 추가
 - **모드 접두사**(2026-12-09 추가, `CommandPaletteFilter.ParseMode`): 검색어 맨 앞(앞 공백 무시)만 본다. 낱말 중간의 `>`·`@`·`*`는 보통 글자.
   - `*` 즐겨찾기(ID `favorite:`)만. `* 문서`처럼 뒤를 낱말로 거른다.
   - `>` 즐겨찾기를 뺀 명령만. 테마·플러그인·사용자 명령은 "명령"이라 남긴다(처음 안은 동적 항목을 모두 빼는 것이었으나, 테마 전환·플러그인 열기도 명령이라 즐겨찾기만 빼는 것으로 정함).
-  - `@이름` 파일 이름 찾기: `CommandPaletteWindow`가 처리(`Filter`는 빈 목록). 활성 패널의 `FileSystemPath`(zip 안이면 zip이 있는 폴더) 아래를 하위 폴더까지 `SearchService.SearchAsync(FileName)`로 찾는다 — 파일 찾기 패널과 같은 서비스라 `*`·`?` 와일드카드, 접근 거부 폴더 건너뛰기, 정션 회피가 같다.
-    입력이 250ms 멈춘 뒤 시작, 새 입력·창 닫기·결과 200개에서 취소. 결과를 고르면 `ActivePane.SelectAndScrollTo`(파일 찾기 패널 결과 클릭과 같음) — 파일을 실행하지 않고 패널에서 선택만 한다(exe·스크립트를 Enter 한 번으로 실행하지 않게). 결과는 최근 기록에 남기지 않는다(ID 없음).
-    퍼스펙티브 중에는 폴더 패널 명령처럼 쓰지 않고 이유를 상태 줄에 보인다.
-  - 입력 힌트: `* 즐겨찾기 · > 명령 · @ 파일`. 테스트: `CommandPaletteTests.StarPrefix_ShowsOnlyFavorites`, `ParseMode_ReadsLeadingPrefixOnly`, `GreaterThanPrefix_HidesFavorites_AtPrefix_LeavesCommandsToWindow`.
-  - 위험: 활성 폴더가 드라이브 루트·큰 네트워크 공유면 일치가 적을 때 끝까지 훑는다(백그라운드, 취소 가능하지만 응답 없는 네트워크 폴더 하나에서 `Directory.GetFiles`가 멈추면 그 작업은 창을 닫아도 끝날 때까지 남는다). 색인은 두지 않았다.
+  - `@이름` 활성 폴더 항목만: 팔레트를 열 때 활성 패널에 **지금 보이는** 항목(`FolderBrowser.CurrentItems` — 목록 뷰 필터 적용 후)마다 ID `item:<경로>` 명령을 만든다. 이 항목은 `@`에서만 보이고 다른 모드에서는 빠진다.
+    고르면 `pane.SelectAndScrollTo`로 패널에서 선택만 한다(실행하지 않음 — exe·스크립트를 Enter 한 번으로 실행하지 않게). 폴더마다 다르므로 최근 기록에 남기지 않는다. 퍼스펙티브 중에는 끈다.
+    처음 안은 하위 폴더까지 디스크를 훑는 비동기 찾기였으나, 느린 폴더·네트워크에서 멈출 수 있고 파일 찾기(Ctrl+F)와 겹쳐 사용자 결정으로 "현재 활성 폴더만" 거르는 필터로 바꿨다. 디스크를 다시 읽지 않으므로 패널 목록과 같고, zip 안 패널도 그대로 동작한다.
+  - 입력 힌트: `* 즐겨찾기 · > 명령 · @ 현재 폴더`. 테스트: `CommandPaletteTests.StarPrefix_ShowsOnlyFavorites`, `ParseMode_ReadsLeadingPrefixOnly`, `Prefixes_FilterTheSameList_FolderItemsOnlyUnderAt`.
+  - 위험: 항목이 수만 개인 폴더면 팔레트를 열 때마다 그만큼 명령을 만든다(검색은 메모리 안 선형 비교).
 - **최근 명령**: `command-history.txt`(한 줄에 명령 ID, 최근 것이 위, 30개). 동적 명령 ID는 `plugin:<id>`·`theme:<이름>`·`user:<id>`.
   최근 기록은 설정이 아니라 순서 힌트라 읽기·쓰기 실패가 명령 실행을 막지 않게 하고 원인은 `Debug.WriteLine`에 남긴다(빈 catch 아님). 쓰기는 `SettingsFile.WriteAllText`.
 - **팔레트 창**(`CommandPaletteWindow`): 테두리 없는 비모달 창, 소유 창 위쪽 가운데(DPI 변환 고려). 창 밖 클릭(비활성화)·Esc·Ctrl+Shift+P로 닫힘.

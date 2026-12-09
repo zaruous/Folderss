@@ -67,14 +67,23 @@ namespace Folderss.SearchTests
         }
 
         [Fact]
-        public void GreaterThanPrefix_HidesFavorites_AtPrefix_LeavesCommandsToWindow()
+        public void Prefixes_FilterTheSameList_FolderItemsOnlyUnderAt()
         {
-            var commands = Sample.Concat(new[] { Cmd("favorite:D:\\git", "즐겨찾기", "폴더 이동: git", "favorite") }).ToArray();
+            var commands = Sample.Concat(new[]
+            {
+                Cmd("favorite:D:\\git", "즐겨찾기", "폴더 이동: git", "favorite"),
+                Cmd("item:C:\\src\\.gitignore", "파일", ".gitignore"),
+                Cmd("item:C:\\src\\readme.md", "파일", "readme.md"),
+            }).ToArray();
 
+            // 접두사 없음: 명령 + 즐겨찾기, 폴더 항목은 빠짐
             Assert.Equal(new[] { "tools.git", "favorite:D:\\git" }, Ids(CommandPaletteFilter.Filter(commands, "git", null)));
             Assert.Equal(new[] { "tools.git" }, Ids(CommandPaletteFilter.Filter(commands, ">git", null)));
             Assert.Equal(Sample.Length, CommandPaletteFilter.Filter(commands, ">", null).Count);
-            Assert.Empty(CommandPaletteFilter.Filter(commands, "@git", null));
+            Assert.Equal(new[] { "item:C:\\src\\.gitignore" }, Ids(CommandPaletteFilter.Filter(commands, "@git", null)));
+            Assert.Equal(2, CommandPaletteFilter.Filter(commands, "@", null).Count);
+            Assert.True(CommandPaletteFilter.IsFolderItem(commands[commands.Length - 1]));
+            Assert.False(CommandPaletteFilter.IsFolderItem(commands[0]));
         }
 
         [Fact]

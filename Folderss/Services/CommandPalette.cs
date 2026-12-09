@@ -48,13 +48,13 @@ namespace Folderss.Services
     /// </summary>
     public enum PaletteMode
     {
-        /// <summary>접두사 없음: 명령과 즐겨찾기를 함께.</summary>
+        /// <summary>접두사 없음: 명령과 즐겨찾기를 함께(활성 폴더 항목은 빼고).</summary>
         All,
         /// <summary>'*': 즐겨찾기만.</summary>
         Favorites,
         /// <summary>'>': 즐겨찾기를 뺀 명령만.</summary>
         Commands,
-        /// <summary>'@': 활성 패널 폴더 아래 파일 이름 찾기.</summary>
+        /// <summary>'@': 활성 폴더 패널에 보이는 항목(하위 폴더는 훑지 않음).</summary>
         Files
     }
 
@@ -69,6 +69,25 @@ namespace Folderss.Services
         public const string CommandsPrefix = ">";
         public const string FilesPrefix = "@";
         public const string FavoriteIdPrefix = "favorite:";
+        public const string FolderItemIdPrefix = "item:";
+
+        public static bool IsFolderItem(PaletteCommand command)
+        {
+            return command.Id != null && command.Id.StartsWith(FolderItemIdPrefix, StringComparison.Ordinal);
+        }
+
+        private static bool InMode(PaletteCommand command, PaletteMode mode)
+        {
+            var isFavorite = command.Id != null && command.Id.StartsWith(FavoriteIdPrefix, StringComparison.Ordinal);
+            var isItem = IsFolderItem(command);
+            switch (mode)
+            {
+                case PaletteMode.Favorites: return isFavorite;
+                case PaletteMode.Commands: return !isFavorite && !isItem;
+                case PaletteMode.Files: return isItem;
+                default: return !isItem;
+            }
+        }
 
         /// <summary>검색어 맨 앞(앞 공백 무시)의 접두사로 모드를 고르고, 접두사를 뺀 나머지를 <paramref name="rest"/>로 돌려준다.</summary>
         public static PaletteMode ParseMode(string query, out string rest)
@@ -101,11 +120,9 @@ namespace Folderss.Services
             if (commands == null)
                 return new List<PaletteCommand>();
 
-            // 접두사: '*' 즐겨찾기만, '>' 즐겨찾기를 뺀 명령만. '@'(파일 이름 찾기)는 창이 따로 처리하므로 여기서는 결과 없음.
+            // 접두사: '*' 즐겨찾기만, '>' 즐겨찾기를 뺀 명령만, '@' 활성 폴더 항목만. 활성 폴더 항목은 '@'에서만 보인다.
             string rest;
             var mode = ParseMode(query, out rest);
-            if (mode == PaletteMode.Files)
-                return new List<PaletteCommand>();
 
             var tokens = Tokenize(rest);
             var recentRank = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -126,8 +143,7 @@ namespace Folderss.Services
                 var order = index++;
                 if (command == null)
                     continue;
-                var isFavorite = command.Id != null && command.Id.StartsWith(FavoriteIdPrefix, StringComparison.Ordinal);
-                if ((mode == PaletteMode.Favorites && !isFavorite) || (mode == PaletteMode.Commands && isFavorite))
+                if (!InMode(command, mode))
                     continue;
                 var score = Score(command, tokens);
                 if (score < 0)
