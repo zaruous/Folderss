@@ -1,3 +1,4 @@
+using Folderss.Models;
 using Folderss.Services;
 using System;
 using System.Collections.Generic;
@@ -213,10 +214,64 @@ namespace Folderss
             Global("app.update", "Folderss", "업데이트 확인", () => CheckUpdate_Click(this, null), null, "update 업데이트");
             Global("app.exit", "Folderss", "종료", () => Exit_Click(this, null), null, "exit quit close");
 
+            // ── 즐겨찾기 목록 ──
+            AddFavoriteCommands(list, inPerspective);
+
             // ── 사용자 명령 ──
             AddUserCommands(list, inPerspective);
 
             return list;
+        }
+
+        /// <summary>즐겨찾기 폴더·파일마다 명령 하나. 즐겨찾기 패널을 더블클릭한 것과 같은 경로(FavoritesPanel_NavigateRequested)로 연다.</summary>
+        private void AddFavoriteCommands(List<PaletteCommand> list, bool inPerspective)
+        {
+            FavoritesConfiguration config;
+            try
+            {
+                config = FavoritesService.Load();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("팔레트: 즐겨찾기 읽기 실패 - " + ex.Message);
+                return;
+            }
+
+            foreach (var group in config.Groups)
+            {
+                foreach (var favorite in group.Favorites)
+                {
+                    if (favorite.IsSpecial || string.IsNullOrWhiteSpace(favorite.Path))
+                        continue;
+
+                    var target = favorite;
+                    var name = string.IsNullOrWhiteSpace(favorite.Name) ? favorite.Path : favorite.Name;
+                    list.Add(new PaletteCommand
+                    {
+                        Id = "favorite:" + favorite.Path,
+                        Category = "즐겨찾기",
+                        Title = (favorite.IsFile ? "파일 열기: " : "폴더 이동: ") + name,
+                        Keywords = "favorite bookmark 즐겨찾기 " + group.Name + " " + favorite.Path,
+                        Description = favorite.Path,
+                        IsEnabled = !inPerspective,
+                        DisabledReason = inPerspective ? PerspectiveDisabledReason : null,
+                        Execute = () => OpenFavoriteFromPalette(target)
+                    });
+                }
+            }
+        }
+
+        private void OpenFavoriteFromPalette(FavoriteLocation favorite)
+        {
+            var exists = favorite.IsFile ? File.Exists(favorite.Path) : Directory.Exists(favorite.Path);
+            if (!exists)
+            {
+                MessageBox.Show(this, favorite.IsFile ? "즐겨찾기 파일이 존재하지 않습니다." : "즐겨찾기 폴더가 존재하지 않습니다.",
+                    "Folderss", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            FavoritesPanel_NavigateRequested(this, new FavoriteNavigateEventArgs(favorite.Path, favorite.IsFile));
         }
 
         private void AddPluginCommands(List<PaletteCommand> list)
