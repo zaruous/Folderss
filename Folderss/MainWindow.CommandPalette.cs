@@ -36,10 +36,16 @@ namespace Folderss
             }
 
             var history = LoadCommandHistory();
+            // '@' 파일 이름 찾기: 활성 패널의 실제 폴더(zip 안이면 zip이 있는 폴더) 아래. 퍼스펙티브 중에는 폴더 패널 명령처럼 끈다.
+            var pane = IsPluginPerspectiveActive ? null : ActivePane;
+            var fileSearchRoot = pane == null ? null : pane.FileSystemPath;
             var palette = new CommandPaletteWindow(
                 BuildPaletteCommands(),
                 history.RecentIds,
-                e => _keyBindingService.Matches(e, "CommandPalette"))
+                e => _keyBindingService.Matches(e, "CommandPalette"),
+                fileSearchRoot,
+                IsPluginPerspectiveActive ? PerspectiveDisabledReason : "파일을 찾을 폴더 패널이 없습니다.",
+                path => ActivePane.SelectAndScrollTo(path))
             {
                 Owner = this
             };
@@ -271,7 +277,7 @@ namespace Folderss
                 return;
             }
 
-            FavoritesPanel_NavigateRequested(this, new FavoriteNavigateEventArgs(favorite.Path, favorite.IsFile));
+            FavoritesPanel_NavigateRequested(this, new Controls.FavoriteNavigateEventArgs(favorite.Path, favorite.IsFile));
         }
 
         private void AddPluginCommands(List<PaletteCommand> list)

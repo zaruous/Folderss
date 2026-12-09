@@ -27,7 +27,7 @@
                      CaretBrush="{DynamicResource PrimaryText}"
                      TextChanged="QueryBox_TextChanged"/>
             <TextBlock x:Name="QueryHint"
-                       Text="명령 이름을 입력하세요 (예: 파일 열기, 테마, git) · * 즐겨찾기만"
+                       Text="명령 이름을 입력하세요 (예: 파일 열기, 테마, git) · * 즐겨찾기 · &gt; 명령 · @ 파일"
                        Margin="11,0,0,0"
                        VerticalAlignment="Center"
                        IsHitTestVisible="False"

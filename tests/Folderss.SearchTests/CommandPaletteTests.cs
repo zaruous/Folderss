@@ -53,6 +53,30 @@ namespace Folderss.SearchTests
             Assert.Empty(CommandPaletteFilter.Filter(commands, "*git", null));
         }
 
+        [Theory]
+        [InlineData("* 문서", PaletteMode.Favorites, " 문서")]
+        [InlineData("  >git", PaletteMode.Commands, "git")]
+        [InlineData("@report", PaletteMode.Files, "report")]
+        [InlineData("git >", PaletteMode.All, "git >")]
+        [InlineData(null, PaletteMode.All, "")]
+        public void ParseMode_ReadsLeadingPrefixOnly(string query, PaletteMode expected, string expectedRest)
+        {
+            string rest;
+            Assert.Equal(expected, CommandPaletteFilter.ParseMode(query, out rest));
+            Assert.Equal(expectedRest, rest);
+        }
+
+        [Fact]
+        public void GreaterThanPrefix_HidesFavorites_AtPrefix_LeavesCommandsToWindow()
+        {
+            var commands = Sample.Concat(new[] { Cmd("favorite:D:\\git", "즐겨찾기", "폴더 이동: git", "favorite") }).ToArray();
+
+            Assert.Equal(new[] { "tools.git", "favorite:D:\\git" }, Ids(CommandPaletteFilter.Filter(commands, "git", null)));
+            Assert.Equal(new[] { "tools.git" }, Ids(CommandPaletteFilter.Filter(commands, ">git", null)));
+            Assert.Equal(Sample.Length, CommandPaletteFilter.Filter(commands, ">", null).Count);
+            Assert.Empty(CommandPaletteFilter.Filter(commands, "@git", null));
+        }
+
         [Fact]
         public void EmptyQuery_KeepsOrder_RecentFirst()
         {

@@ -46,6 +46,18 @@ namespace Folderss.Services
     /// 검색어를 공백으로 나눈 낱말이 모두 맞아야 남는다(낱말마다 제목 시작 &gt; 제목 단어 시작 &gt; 제목 포함 &gt; 분류·키워드 포함 &gt; 제목 글자 순서 일치).
     /// 점수가 같으면 최근에 쓴 명령, 그다음 원래 순서. 검색어가 없으면 최근 명령을 위로 올린다. 꺼진 명령은 맨 아래.
     /// </summary>
+    public enum PaletteMode
+    {
+        /// <summary>접두사 없음: 명령과 즐겨찾기를 함께.</summary>
+        All,
+        /// <summary>'*': 즐겨찾기만.</summary>
+        Favorites,
+        /// <summary>'>': 즐겨찾기를 뺀 명령만.</summary>
+        Commands,
+        /// <summary>'@': 활성 패널 폴더 아래 파일 이름 찾기.</summary>
+        Files
+    }
+
     public static class CommandPaletteFilter
     {
         public const int TitlePrefixScore = 100;
@@ -54,7 +66,32 @@ namespace Folderss.Services
         public const int OtherContainsScore = 40;
         public const int SubsequenceScore = 20;
         public const string FavoritesPrefix = "*";
+        public const string CommandsPrefix = ">";
+        public const string FilesPrefix = "@";
         public const string FavoriteIdPrefix = "favorite:";
+
+        /// <summary>검색어 맨 앞(앞 공백 무시)의 접두사로 모드를 고르고, 접두사를 뺀 나머지를 <paramref name="rest"/>로 돌려준다.</summary>
+        public static PaletteMode ParseMode(string query, out string rest)
+        {
+            var trimmed = (query ?? string.Empty).TrimStart();
+            if (trimmed.StartsWith(FavoritesPrefix, StringComparison.Ordinal))
+            {
+                rest = trimmed.Substring(FavoritesPrefix.Length);
+                return PaletteMode.Favorites;
+            }
+            if (trimmed.StartsWith(CommandsPrefix, StringComparison.Ordinal))
+            {
+                rest = trimmed.Substring(CommandsPrefix.Length);
+                return PaletteMode.Commands;
+            }
+            if (trimmed.StartsWith(FilesPrefix, StringComparison.Ordinal))
+            {
+                rest = trimmed.Substring(FilesPrefix.Length);
+                return PaletteMode.Files;
+            }
+            rest = query ?? string.Empty;
+            return PaletteMode.All;
+        }
 
         public static List<PaletteCommand> Filter(
             IEnumerable<PaletteCommand> commands,
@@ -64,12 +101,13 @@ namespace Folderss.Services
             if (commands == null)
                 return new List<PaletteCommand>();
 
-            // 검색어가 '*'로 시작하면 즐겨찾기 항목(ID "favorite:")만 대상으로 하고 나머지를 낱말로 쓴다.
-            var favoritesOnly = query != null && query.TrimStart().StartsWith(FavoritesPrefix, StringComparison.Ordinal);
-            if (favoritesOnly)
-                query = query.TrimStart().Substring(FavoritesPrefix.Length);
+            // 접두사: '*' 즐겨찾기만, '>' 즐겨찾기를 뺀 명령만. '@'(파일 이름 찾기)는 창이 따로 처리하므로 여기서는 결과 없음.
+            string rest;
+            var mode = ParseMode(query, out rest);
+            if (mode == PaletteMode.Files)
+                return new List<PaletteCommand>();
 
-            var tokens = Tokenize(query);
+            var tokens = Tokenize(rest);
             var recentRank = new Dictionary<string, int>(StringComparer.Ordinal);
             if (recentIds != null)
             {
@@ -88,7 +126,8 @@ namespace Folderss.Services
                 var order = index++;
                 if (command == null)
                     continue;
-                if (favoritesOnly && (command.Id == null || !command.Id.StartsWith(FavoriteIdPrefix, StringComparison.Ordinal)))
+                var isFavorite = command.Id != null && command.Id.StartsWith(FavoriteIdPrefix, StringComparison.Ordinal);
+                if ((mode == PaletteMode.Favorites && !isFavorite) || (mode == PaletteMode.Commands && isFavorite))
                     continue;
                 var score = Score(command, tokens);
                 if (score < 0)
