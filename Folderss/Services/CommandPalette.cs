@@ -53,6 +53,8 @@ namespace Folderss.Services
         public const int TitleContainsScore = 60;
         public const int OtherContainsScore = 40;
         public const int SubsequenceScore = 20;
+        public const string FavoritesPrefix = "*";
+        public const string FavoriteIdPrefix = "favorite:";
 
         public static List<PaletteCommand> Filter(
             IEnumerable<PaletteCommand> commands,
@@ -61,6 +63,11 @@ namespace Folderss.Services
         {
             if (commands == null)
                 return new List<PaletteCommand>();
+
+            // 검색어가 '*'로 시작하면 즐겨찾기 항목(ID "favorite:")만 대상으로 하고 나머지를 낱말로 쓴다.
+            var favoritesOnly = query != null && query.TrimStart().StartsWith(FavoritesPrefix, StringComparison.Ordinal);
+            if (favoritesOnly)
+                query = query.TrimStart().Substring(FavoritesPrefix.Length);
 
             var tokens = Tokenize(query);
             var recentRank = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -80,6 +87,8 @@ namespace Folderss.Services
             {
                 var order = index++;
                 if (command == null)
+                    continue;
+                if (favoritesOnly && (command.Id == null || !command.Id.StartsWith(FavoriteIdPrefix, StringComparison.Ordinal)))
                     continue;
                 var score = Score(command, tokens);
                 if (score < 0)

@@ -40,6 +40,20 @@ namespace Folderss.SearchTests
         private static string[] Ids(IEnumerable<PaletteCommand> commands) => commands.Select(c => c.Id).ToArray();
 
         [Fact]
+        public void StarPrefix_ShowsOnlyFavorites()
+        {
+            var commands = Sample.Concat(new[]
+            {
+                Cmd("favorite:D:\\work", "즐겨찾기", "폴더 이동: 작업", "favorite"),
+                Cmd("favorite:D:\\docs", "즐겨찾기", "폴더 이동: 문서", "favorite"),
+            }).ToArray();
+
+            Assert.Equal(new[] { "favorite:D:\\work", "favorite:D:\\docs" }, Ids(CommandPaletteFilter.Filter(commands, "*", null)));
+            Assert.Equal(new[] { "favorite:D:\\docs" }, Ids(CommandPaletteFilter.Filter(commands, "* 문서", null)));
+            Assert.Empty(CommandPaletteFilter.Filter(commands, "*git", null));
+        }
+
+        [Fact]
         public void EmptyQuery_KeepsOrder_RecentFirst()
         {
             var result = CommandPaletteFilter.Filter(Sample, "", new[] { "app.settings", "tools.git" });

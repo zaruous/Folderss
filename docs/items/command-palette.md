@@ -24,6 +24,7 @@ Ctrl+Shift+P로 이 프로그램만의 명령 팔레트를 연다. 명령 추가
 - **검색·순서**(`Services/CommandPalette.cs` `CommandPaletteFilter`): 검색어를 공백으로 나눈 낱말이 모두 맞아야 남는다. 낱말마다 제목 시작 100 > 제목 단어 시작 80 > 제목 포함 60 > 분류·키워드 포함 40 > 제목 글자 순서 일치 20.
   영문 키워드(`git`, `theme`, `open`, `settings` …)를 명령마다 넣어 영어로도 찾는다. 같은 점수면 최근에 쓴 명령, 그다음 원래 순서. 검색어가 없으면 최근 명령이 위. 꺼진 명령은 맨 아래.
   한글 초성 검색은 넣지 않았다(다음 단계 후보).
+- **즐겨찾기만 보기**: 검색어를 `*`로 시작하면 ID가 `favorite:`인 항목만 대상으로 하고 `*` 뒤를 낱말로 쓴다(`* 문서`). `*`만 치면 즐겨찾기 전체. 입력 힌트에 안내 문구를 넣었다(`CommandPaletteFilter.Filter`, `CommandPaletteTests.StarPrefix_ShowsOnlyFavorites`).
 - **최근 명령**: `command-history.txt`(한 줄에 명령 ID, 최근 것이 위, 30개). 동적 명령 ID는 `plugin:<id>`·`theme:<이름>`·`user:<id>`.
   최근 기록은 설정이 아니라 순서 힌트라 읽기·쓰기 실패가 명령 실행을 막지 않게 하고 원인은 `Debug.WriteLine`에 남긴다(빈 catch 아님). 쓰기는 `SettingsFile.WriteAllText`.
 - **팔레트 창**(`CommandPaletteWindow`): 테두리 없는 비모달 창, 소유 창 위쪽 가운데(DPI 변환 고려). 창 밖 클릭(비활성화)·Esc·Ctrl+Shift+P로 닫힘.
