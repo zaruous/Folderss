@@ -48,12 +48,10 @@ namespace Folderss.Services
     /// </summary>
     public enum PaletteMode
     {
-        /// <summary>접두사 없음: 명령과 즐겨찾기를 함께(활성 폴더 항목은 빼고).</summary>
+        /// <summary>접두사 없음: 명령만(즐겨찾기·활성 폴더 항목은 빼고).</summary>
         All,
         /// <summary>'*': 즐겨찾기만.</summary>
         Favorites,
-        /// <summary>'>': 즐겨찾기를 뺀 명령만.</summary>
-        Commands,
         /// <summary>'@': 활성 폴더 패널에 보이는 항목(하위 폴더는 훑지 않음).</summary>
         Files
     }
@@ -66,7 +64,6 @@ namespace Folderss.Services
         public const int OtherContainsScore = 40;
         public const int SubsequenceScore = 20;
         public const string FavoritesPrefix = "*";
-        public const string CommandsPrefix = ">";
         public const string FilesPrefix = "@";
         public const string FavoriteIdPrefix = "favorite:";
         public const string FolderItemIdPrefix = "item:";
@@ -97,9 +94,8 @@ namespace Folderss.Services
             switch (mode)
             {
                 case PaletteMode.Favorites: return isFavorite;
-                case PaletteMode.Commands: return !isFavorite && !isItem;
                 case PaletteMode.Files: return isItem;
-                default: return !isItem;
+                default: return !isFavorite && !isItem;
             }
         }
 
@@ -111,11 +107,6 @@ namespace Folderss.Services
             {
                 rest = trimmed.Substring(FavoritesPrefix.Length);
                 return PaletteMode.Favorites;
-            }
-            if (trimmed.StartsWith(CommandsPrefix, StringComparison.Ordinal))
-            {
-                rest = trimmed.Substring(CommandsPrefix.Length);
-                return PaletteMode.Commands;
             }
             if (trimmed.StartsWith(FilesPrefix, StringComparison.Ordinal))
             {
@@ -134,7 +125,7 @@ namespace Folderss.Services
             if (commands == null)
                 return new List<PaletteCommand>();
 
-            // 접두사: '*' 즐겨찾기만, '>' 즐겨찾기를 뺀 명령만, '@' 활성 폴더 항목만. 활성 폴더 항목은 '@'에서만 보인다.
+            // 접두사 없음: 명령만. '*' 즐겨찾기만, '@' 활성 폴더 항목만.
             string rest;
             var mode = ParseMode(query, out rest);
 

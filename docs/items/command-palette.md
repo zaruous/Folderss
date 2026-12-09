@@ -24,16 +24,16 @@ Ctrl+Shift+P로 이 프로그램만의 명령 팔레트를 연다. 명령 추가
 - **검색·순서**(`Services/CommandPalette.cs` `CommandPaletteFilter`): 검색어를 공백으로 나눈 낱말이 모두 맞아야 남는다. 낱말마다 제목 시작 100 > 제목 단어 시작 80 > 제목 포함 60 > 분류·키워드 포함 40 > 제목 글자 순서 일치 20.
   영문 키워드(`git`, `theme`, `open`, `settings` …)를 명령마다 넣어 영어로도 찾는다. 같은 점수면 최근에 쓴 명령, 그다음 원래 순서. 검색어가 없으면 최근 명령이 위. 꺼진 명령은 맨 아래.
   한글 초성 검색은 넣지 않았다(다음 단계 후보).
-- **즐겨찾기 항목**(2026-12-09 추가): 즐겨찾기 그룹의 폴더·파일마다 `폴더 이동: <이름>`/`파일 열기: <이름>`(ID `favorite:<경로>`). 팔레트를 열 때 `FavoritesService.Load()`로 읽고, 실행 시 존재를 확인한 뒤 `FavoritesPanel_NavigateRequested`(패널 더블클릭과 같은 경로)로 연다.
+- **즐겨찾기 항목**(2026-12-09 추가, `*`에서만 보임): 즐겨찾기 그룹의 폴더·파일마다 `폴더 이동: <이름>`/`파일 열기: <이름>`(ID `favorite:<경로>`). 팔레트를 열 때 `FavoritesService.Load()`로 읽고, 실행 시 존재를 확인한 뒤 `FavoritesPanel_NavigateRequested`(패널 더블클릭과 같은 경로)로 연다.
   존재 확인을 열 때 하지 않은 이유: 끊긴 네트워크 경로가 있으면 팔레트 열기가 멈출 수 있음. 특수 항목(디스크 사용량)은 기존 명령과 겹쳐 뺐다.
-- **모드 접두사**(2026-12-09 추가, `CommandPaletteFilter.ParseMode`): 검색어 맨 앞(앞 공백 무시)만 본다. 낱말 중간의 `>`·`@`·`*`는 보통 글자.
+- **모드 접두사**(2026-12-09 추가, `CommandPaletteFilter.ParseMode`): 검색어 맨 앞(앞 공백 무시)만 본다. 낱말 중간의 `@`·`*`는 보통 글자.
   - `*` 즐겨찾기(ID `favorite:`)만. `* 문서`처럼 뒤를 낱말로 거른다.
-  - `>` 즐겨찾기를 뺀 명령만. 테마·플러그인·사용자 명령은 "명령"이라 남긴다(처음 안은 동적 항목을 모두 빼는 것이었으나, 테마 전환·플러그인 열기도 명령이라 즐겨찾기만 빼는 것으로 정함).
+  - 접두사 없음: **명령만**(즐겨찾기·폴더 항목은 빠짐). 한때 `>`(명령만)를 두었으나, 기본을 명령만으로 바꾸면서 `>`는 뺐다(사용자 결정). `>`는 이제 보통 글자다.
   - `@이름` 활성 폴더 항목만: 팔레트에서 **`@`를 처음 칠 때** 활성 패널에 지금 보이는 항목(`FolderBrowser.CurrentItems` — 목록 뷰 필터 적용 후)으로 ID `item:<경로>` 명령을 만든다(`CommandPaletteWindow`의 지연 제공 함수 → `MainWindow.BuildFolderItemCommands`). 이 항목은 `@`에서만 보인다.
     파일은 최근 수정일 기준 **10개**(`CommandPaletteFilter.SelectFolderItems`, `MaxFolderItemFiles`, 최신 순)만, 폴더는 모두(파일 다음, 패널 순서). 검색어를 쳐도 이 범위 안에서만 거른다 — 오래된 파일은 `@`로 찾을 수 없다(사용자 결정, 파일 찾기 Ctrl+F로 찾음). 수정일은 패널이 폴더를 읽을 때 이미 가진 값이라 디스크를 다시 읽지 않는다.
     고르면 `pane.SelectAndScrollTo`로 패널에서 선택만 한다(실행하지 않음 — exe·스크립트를 Enter 한 번으로 실행하지 않게). 폴더마다 다르므로 최근 기록에 남기지 않는다. 퍼스펙티브 중에는 끈다.
     처음 안은 하위 폴더까지 디스크를 훑는 비동기 찾기였으나, 느린 폴더·네트워크에서 멈출 수 있고 파일 찾기(Ctrl+F)와 겹쳐 사용자 결정으로 "현재 활성 폴더만" 거르는 필터로 바꿨다. 디스크를 다시 읽지 않으므로 패널 목록과 같고, zip 안 패널도 그대로 동작한다.
-  - 입력 힌트: `* 즐겨찾기 · > 명령 · @ 현재 폴더`. 테스트: `CommandPaletteTests.StarPrefix_ShowsOnlyFavorites`, `ParseMode_ReadsLeadingPrefixOnly`, `Prefixes_FilterTheSameList_FolderItemsOnlyUnderAt`, `SelectFolderItems_RecentFilesFirst_CappedAtTen_AllFolders`.
+  - 입력 힌트: `* 즐겨찾기 · @ 현재 폴더`. 테스트: `CommandPaletteTests.StarPrefix_ShowsOnlyFavorites`, `ParseMode_ReadsLeadingPrefixOnly`, `Prefixes_FilterTheSameList_FolderItemsOnlyUnderAt`, `SelectFolderItems_RecentFilesFirst_CappedAtTen_AllFolders`.
   - 속도(Linux, 필터 계산만 측정): 폴더 항목을 팔레트에 모두 넣으면 5만 개 이상에서 `@` 글자마다 50~80ms(정렬·목록 할당이 대부분). 파일 10개 제한 후 0.03ms. `@`를 쓰지 않는 평소 열기는 패널 목록을 훑지 않는다.
     하위 폴더가 수만 개인 폴더에서는 폴더 수만큼 비용이 남는다(드묾 — 체감되면 결과 수 상한을 검토). 디바운스·백그라운드 필터는 지연·경쟁 처리 부담 때문에 넣지 않았다. 소문자 캐시는 측정상 이득이 일정하지 않아 넣지 않았다.
 - **최근 명령**: `command-history.txt`(한 줄에 명령 ID, 최근 것이 위, 30개). 동적 명령 ID는 `plugin:<id>`·`theme:<이름>`·`user:<id>`.

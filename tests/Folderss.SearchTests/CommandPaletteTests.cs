@@ -55,7 +55,8 @@ namespace Folderss.SearchTests
 
         [Theory]
         [InlineData("* 문서", PaletteMode.Favorites, " 문서")]
-        [InlineData("  >git", PaletteMode.Commands, "git")]
+        [InlineData("  *git", PaletteMode.Favorites, "git")]
+        [InlineData(">git", PaletteMode.All, ">git")]
         [InlineData("@report", PaletteMode.Files, "report")]
         [InlineData("git >", PaletteMode.All, "git >")]
         [InlineData(null, PaletteMode.All, "")]
@@ -76,10 +77,10 @@ namespace Folderss.SearchTests
                 Cmd("item:C:\\src\\readme.md", "파일", "readme.md"),
             }).ToArray();
 
-            // 접두사 없음: 명령 + 즐겨찾기, 폴더 항목은 빠짐
-            Assert.Equal(new[] { "tools.git", "favorite:D:\\git" }, Ids(CommandPaletteFilter.Filter(commands, "git", null)));
-            Assert.Equal(new[] { "tools.git" }, Ids(CommandPaletteFilter.Filter(commands, ">git", null)));
-            Assert.Equal(Sample.Length, CommandPaletteFilter.Filter(commands, ">", null).Count);
+            // 접두사 없음: 명령만 — 즐겨찾기·폴더 항목은 빠짐
+            Assert.Equal(new[] { "tools.git" }, Ids(CommandPaletteFilter.Filter(commands, "git", null)));
+            Assert.Equal(Sample.Length, CommandPaletteFilter.Filter(commands, "", null).Count);
+            Assert.Equal(new[] { "favorite:D:\\git" }, Ids(CommandPaletteFilter.Filter(commands, "*git", null)));
             Assert.Equal(new[] { "item:C:\\src\\.gitignore" }, Ids(CommandPaletteFilter.Filter(commands, "@git", null)));
             Assert.Equal(2, CommandPaletteFilter.Filter(commands, "@", null).Count);
             Assert.True(CommandPaletteFilter.IsFolderItem(commands[commands.Length - 1]));
