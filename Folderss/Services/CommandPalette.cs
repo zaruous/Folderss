@@ -41,11 +41,7 @@ namespace Folderss.Services
         }
     }
 
-    /// <summary>
-    /// 검색어로 명령을 거르고 순서를 정한다.
-    /// 검색어를 공백으로 나눈 낱말이 모두 맞아야 남는다(낱말마다 제목 시작 &gt; 제목 단어 시작 &gt; 제목 포함 &gt; 분류·키워드 포함 &gt; 제목 글자 순서 일치).
-    /// 점수가 같으면 최근에 쓴 명령, 그다음 원래 순서. 검색어가 없으면 최근 명령을 위로 올린다. 꺼진 명령은 맨 아래.
-    /// </summary>
+    /// <summary>팔레트 검색어 접두사로 고르는 보기 모드.</summary>
     public enum PaletteMode
     {
         /// <summary>접두사 없음: 명령만(즐겨찾기·활성 폴더 항목은 빼고).</summary>
@@ -56,6 +52,11 @@ namespace Folderss.Services
         Files
     }
 
+    /// <summary>
+    /// 검색어로 명령을 거르고 순서를 정한다.
+    /// 검색어를 공백으로 나눈 낱말이 모두 맞아야 남는다(낱말마다 제목 시작 &gt; 제목 단어 시작 &gt; 제목 포함 &gt; 분류·키워드 포함 &gt; 제목 글자 순서 일치).
+    /// 점수가 같으면 최근에 쓴 명령, 그다음 원래 순서. 검색어가 없으면 최근 명령을 위로 올린다. 꺼진 명령은 맨 아래.
+    /// </summary>
     public static class CommandPaletteFilter
     {
         public const int TitlePrefixScore = 100;
