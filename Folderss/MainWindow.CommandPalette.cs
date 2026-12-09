@@ -39,7 +39,8 @@ namespace Folderss
             var palette = new CommandPaletteWindow(
                 BuildPaletteCommands(),
                 history.RecentIds,
-                e => _keyBindingService.Matches(e, "CommandPalette"))
+                e => _keyBindingService.Matches(e, "CommandPalette"),
+                BuildFolderItemCommands)
             {
                 Owner = this
             };
@@ -221,9 +222,6 @@ namespace Folderss
             // ── 즐겨찾기 목록 ──
             AddFavoriteCommands(list, inPerspective);
 
-            // ── 활성 폴더 항목('@'에서만 보임) ──
-            AddFolderItemCommands(list, inPerspective);
-
             // ── 사용자 명령 ──
             AddUserCommands(list, inPerspective);
 
@@ -268,16 +266,23 @@ namespace Folderss
             }
         }
 
-        /// <summary>활성 패널에 지금 보이는 항목마다 명령 하나. 디스크를 다시 읽지 않고, 고르면 패널에서 그 항목을 선택한다(실행하지 않음).</summary>
-        private void AddFolderItemCommands(List<PaletteCommand> list, bool inPerspective)
+        /// <summary>
+        /// '@' 항목: 활성 패널에 지금 보이는 항목 중 최근 수정 파일 10개 + 폴더 전부. 팔레트에서 '@'를 처음 칠 때만 부른다.
+        /// 디스크를 다시 읽지 않고(수정일은 패널이 이미 가진 값), 고르면 패널에서 그 항목을 선택한다(실행하지 않음).
+        /// </summary>
+        private IReadOnlyList<PaletteCommand> BuildFolderItemCommands()
         {
+            var list = new List<PaletteCommand>();
             var pane = ActivePane;
             if (pane == null)
-                return;
+                return list;
+            var inPerspective = IsPluginPerspectiveActive;
 
-            foreach (var item in pane.CurrentItems)
+            var items = CommandPaletteFilter.SelectFolderItems(pane.CurrentItems, i => i.IsDirectory, i => i.ModifiedAt,
+                CommandPaletteFilter.MaxFolderItemFiles);
+            foreach (var item in items)
             {
-                if (item == null || string.IsNullOrEmpty(item.FullPath))
+                if (string.IsNullOrEmpty(item.FullPath))
                     continue;
                 var path = item.FullPath;
                 list.Add(new PaletteCommand
@@ -291,6 +296,7 @@ namespace Folderss
                     Execute = () => pane.SelectAndScrollTo(path)
                 });
             }
+            return list;
         }
 
         private void OpenFavoriteFromPalette(FavoriteLocation favorite)

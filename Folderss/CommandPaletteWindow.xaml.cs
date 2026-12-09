@@ -41,6 +41,9 @@ namespace Folderss
         }
 
         private readonly IReadOnlyList<PaletteCommand> _commands;
+        // '@' 항목은 '@'를 처음 칠 때 만든다(평소 팔레트 열기에서 패널 목록을 훑지 않게).
+        private readonly Func<IReadOnlyList<PaletteCommand>> _folderItemsProvider;
+        private IReadOnlyList<PaletteCommand> _folderItems;
         private readonly IReadOnlyList<string> _recentIds;
         private readonly Func<KeyEventArgs, bool> _isToggleKey;
         private readonly HashSet<string> _recentSet;
@@ -51,9 +54,12 @@ namespace Folderss
         public event Action<PaletteCommand> CommandChosen;
 
         /// <param name="isToggleKey">팔레트를 연 단축키인지 — 열린 상태에서 다시 누르면 닫는다.</param>
-        public CommandPaletteWindow(IReadOnlyList<PaletteCommand> commands, IReadOnlyList<string> recentIds, Func<KeyEventArgs, bool> isToggleKey)
+        /// <param name="folderItemsProvider">'@' 항목(활성 폴더의 파일·폴더)을 만드는 함수. '@'를 처음 칠 때 한 번 부른다.</param>
+        public CommandPaletteWindow(IReadOnlyList<PaletteCommand> commands, IReadOnlyList<string> recentIds, Func<KeyEventArgs, bool> isToggleKey,
+            Func<IReadOnlyList<PaletteCommand>> folderItemsProvider = null)
         {
             _commands = commands ?? Array.Empty<PaletteCommand>();
+            _folderItemsProvider = folderItemsProvider;
             _recentIds = recentIds ?? Array.Empty<string>();
             _recentSet = new HashSet<string>(_recentIds, StringComparer.Ordinal);
             _isToggleKey = isToggleKey;
@@ -91,7 +97,15 @@ namespace Folderss
 
         private void RefreshList()
         {
-            var filtered = CommandPaletteFilter.Filter(_commands, QueryBox.Text, _recentIds);
+            string rest;
+            var source = _commands;
+            if (CommandPaletteFilter.ParseMode(QueryBox.Text, out rest) == PaletteMode.Files)
+            {
+                if (_folderItems == null)
+                    _folderItems = (_folderItemsProvider == null ? null : _folderItemsProvider()) ?? Array.Empty<PaletteCommand>();
+                source = _folderItems;
+            }
+            var filtered = CommandPaletteFilter.Filter(source, QueryBox.Text, _recentIds);
             CommandList.ItemsSource = filtered
                 .Select(c => new Row { Command = c, IsRecent = c.Id != null && _recentSet.Contains(c.Id) })
                 .ToList();

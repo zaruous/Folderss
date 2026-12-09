@@ -87,6 +87,24 @@ namespace Folderss.SearchTests
         }
 
         [Fact]
+        public void SelectFolderItems_RecentFilesFirst_CappedAtTen_AllFolders()
+        {
+            var baseTime = new DateTime(2026, 1, 1);
+            // 파일 15개(f0이 가장 오래됨, f14가 최신)와 폴더 3개를 섞어 둔다.
+            var items = Enumerable.Range(0, 15).Select(i => (Name: "f" + i, Dir: false, Mod: baseTime.AddDays(i)))
+                .Concat(new[] { (Name: "d0", Dir: true, Mod: baseTime), (Name: "d1", Dir: true, Mod: baseTime.AddDays(99)), (Name: "d2", Dir: true, Mod: baseTime) })
+                .OrderBy(x => x.Name.GetHashCode())
+                .ToList();
+
+            var picked = CommandPaletteFilter.SelectFolderItems(items, x => x.Dir, x => x.Mod, CommandPaletteFilter.MaxFolderItemFiles)
+                .Select(x => x.Name).ToArray();
+
+            Assert.Equal(new[] { "f14", "f13", "f12", "f11", "f10", "f9", "f8", "f7", "f6", "f5" }, picked.Take(10).ToArray());
+            Assert.Equal(new[] { "d0", "d1", "d2" }, picked.Skip(10).OrderBy(n => n).ToArray());
+            Assert.Equal(13, picked.Length);
+        }
+
+        [Fact]
         public void EmptyQuery_KeepsOrder_RecentFirst()
         {
             var result = CommandPaletteFilter.Filter(Sample, "", new[] { "app.settings", "tools.git" });

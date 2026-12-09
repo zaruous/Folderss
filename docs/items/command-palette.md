@@ -29,11 +29,13 @@ Ctrl+Shift+P로 이 프로그램만의 명령 팔레트를 연다. 명령 추가
 - **모드 접두사**(2026-12-09 추가, `CommandPaletteFilter.ParseMode`): 검색어 맨 앞(앞 공백 무시)만 본다. 낱말 중간의 `>`·`@`·`*`는 보통 글자.
   - `*` 즐겨찾기(ID `favorite:`)만. `* 문서`처럼 뒤를 낱말로 거른다.
   - `>` 즐겨찾기를 뺀 명령만. 테마·플러그인·사용자 명령은 "명령"이라 남긴다(처음 안은 동적 항목을 모두 빼는 것이었으나, 테마 전환·플러그인 열기도 명령이라 즐겨찾기만 빼는 것으로 정함).
-  - `@이름` 활성 폴더 항목만: 팔레트를 열 때 활성 패널에 **지금 보이는** 항목(`FolderBrowser.CurrentItems` — 목록 뷰 필터 적용 후)마다 ID `item:<경로>` 명령을 만든다. 이 항목은 `@`에서만 보이고 다른 모드에서는 빠진다.
+  - `@이름` 활성 폴더 항목만: 팔레트에서 **`@`를 처음 칠 때** 활성 패널에 지금 보이는 항목(`FolderBrowser.CurrentItems` — 목록 뷰 필터 적용 후)으로 ID `item:<경로>` 명령을 만든다(`CommandPaletteWindow`의 지연 제공 함수 → `MainWindow.BuildFolderItemCommands`). 이 항목은 `@`에서만 보인다.
+    파일은 최근 수정일 기준 **10개**(`CommandPaletteFilter.SelectFolderItems`, `MaxFolderItemFiles`, 최신 순)만, 폴더는 모두(파일 다음, 패널 순서). 검색어를 쳐도 이 범위 안에서만 거른다 — 오래된 파일은 `@`로 찾을 수 없다(사용자 결정, 파일 찾기 Ctrl+F로 찾음). 수정일은 패널이 폴더를 읽을 때 이미 가진 값이라 디스크를 다시 읽지 않는다.
     고르면 `pane.SelectAndScrollTo`로 패널에서 선택만 한다(실행하지 않음 — exe·스크립트를 Enter 한 번으로 실행하지 않게). 폴더마다 다르므로 최근 기록에 남기지 않는다. 퍼스펙티브 중에는 끈다.
     처음 안은 하위 폴더까지 디스크를 훑는 비동기 찾기였으나, 느린 폴더·네트워크에서 멈출 수 있고 파일 찾기(Ctrl+F)와 겹쳐 사용자 결정으로 "현재 활성 폴더만" 거르는 필터로 바꿨다. 디스크를 다시 읽지 않으므로 패널 목록과 같고, zip 안 패널도 그대로 동작한다.
-  - 입력 힌트: `* 즐겨찾기 · > 명령 · @ 현재 폴더`. 테스트: `CommandPaletteTests.StarPrefix_ShowsOnlyFavorites`, `ParseMode_ReadsLeadingPrefixOnly`, `Prefixes_FilterTheSameList_FolderItemsOnlyUnderAt`.
-  - 위험: 항목이 수만 개인 폴더면 팔레트를 열 때마다 그만큼 명령을 만든다(검색은 메모리 안 선형 비교).
+  - 입력 힌트: `* 즐겨찾기 · > 명령 · @ 현재 폴더`. 테스트: `CommandPaletteTests.StarPrefix_ShowsOnlyFavorites`, `ParseMode_ReadsLeadingPrefixOnly`, `Prefixes_FilterTheSameList_FolderItemsOnlyUnderAt`, `SelectFolderItems_RecentFilesFirst_CappedAtTen_AllFolders`.
+  - 속도(Linux, 필터 계산만 측정): 폴더 항목을 팔레트에 모두 넣으면 5만 개 이상에서 `@` 글자마다 50~80ms(정렬·목록 할당이 대부분). 파일 10개 제한 후 0.03ms. `@`를 쓰지 않는 평소 열기는 패널 목록을 훑지 않는다.
+    하위 폴더가 수만 개인 폴더에서는 폴더 수만큼 비용이 남는다(드묾 — 체감되면 결과 수 상한을 검토). 디바운스·백그라운드 필터는 지연·경쟁 처리 부담 때문에 넣지 않았다. 소문자 캐시는 측정상 이득이 일정하지 않아 넣지 않았다.
 - **최근 명령**: `command-history.txt`(한 줄에 명령 ID, 최근 것이 위, 30개). 동적 명령 ID는 `plugin:<id>`·`theme:<이름>`·`user:<id>`.
   최근 기록은 설정이 아니라 순서 힌트라 읽기·쓰기 실패가 명령 실행을 막지 않게 하고 원인은 `Debug.WriteLine`에 남긴다(빈 catch 아님). 쓰기는 `SettingsFile.WriteAllText`.
 - **팔레트 창**(`CommandPaletteWindow`): 테두리 없는 비모달 창, 소유 창 위쪽 가운데(DPI 변환 고려). 창 밖 클릭(비활성화)·Esc·Ctrl+Shift+P로 닫힘.

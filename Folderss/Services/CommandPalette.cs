@@ -71,6 +71,20 @@ namespace Folderss.Services
         public const string FavoriteIdPrefix = "favorite:";
         public const string FolderItemIdPrefix = "item:";
 
+        /// <summary>'@'에서 보일 파일 수(최근 수정 순). 폴더는 모두 보인다.</summary>
+        public const int MaxFolderItemFiles = 10;
+
+        /// <summary>
+        /// '@' 목록에 넣을 항목: 최근에 수정한 파일 <paramref name="maxFiles"/>개(최신 순) 다음에 폴더 전부(원래 순서).
+        /// 검색어를 쳐도 이 범위 안에서만 거른다.
+        /// </summary>
+        public static List<T> SelectFolderItems<T>(IEnumerable<T> items, Func<T, bool> isDirectory, Func<T, DateTime> modifiedAt, int maxFiles)
+        {
+            var list = (items ?? Enumerable.Empty<T>()).Where(i => i != null).ToList();
+            var files = list.Where(i => !isDirectory(i)).OrderByDescending(modifiedAt).Take(Math.Max(0, maxFiles));
+            return files.Concat(list.Where(isDirectory)).ToList();
+        }
+
         public static bool IsFolderItem(PaletteCommand command)
         {
             return command.Id != null && command.Id.StartsWith(FolderItemIdPrefix, StringComparison.Ordinal);
