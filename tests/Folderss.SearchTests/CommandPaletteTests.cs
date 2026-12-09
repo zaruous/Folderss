@@ -40,6 +40,72 @@ namespace Folderss.SearchTests
         private static string[] Ids(IEnumerable<PaletteCommand> commands) => commands.Select(c => c.Id).ToArray();
 
         [Fact]
+        public void StarPrefix_ShowsOnlyFavorites()
+        {
+            var commands = Sample.Concat(new[]
+            {
+                Cmd("favorite:D:\\work", "즐겨찾기", "폴더 이동: 작업", "favorite"),
+                Cmd("favorite:D:\\docs", "즐겨찾기", "폴더 이동: 문서", "favorite"),
+            }).ToArray();
+
+            Assert.Equal(new[] { "favorite:D:\\work", "favorite:D:\\docs" }, Ids(CommandPaletteFilter.Filter(commands, "*", null)));
+            Assert.Equal(new[] { "favorite:D:\\docs" }, Ids(CommandPaletteFilter.Filter(commands, "* 문서", null)));
+            Assert.Empty(CommandPaletteFilter.Filter(commands, "*git", null));
+        }
+
+        [Theory]
+        [InlineData("* 문서", PaletteMode.Favorites, " 문서")]
+        [InlineData("  *git", PaletteMode.Favorites, "git")]
+        [InlineData(">git", PaletteMode.All, ">git")]
+        [InlineData("@report", PaletteMode.Files, "report")]
+        [InlineData("git >", PaletteMode.All, "git >")]
+        [InlineData(null, PaletteMode.All, "")]
+        public void ParseMode_ReadsLeadingPrefixOnly(string query, PaletteMode expected, string expectedRest)
+        {
+            string rest;
+            Assert.Equal(expected, CommandPaletteFilter.ParseMode(query, out rest));
+            Assert.Equal(expectedRest, rest);
+        }
+
+        [Fact]
+        public void Prefixes_FilterTheSameList_FolderItemsOnlyUnderAt()
+        {
+            var commands = Sample.Concat(new[]
+            {
+                Cmd("favorite:D:\\git", "즐겨찾기", "폴더 이동: git", "favorite"),
+                Cmd("item:C:\\src\\.gitignore", "파일", ".gitignore"),
+                Cmd("item:C:\\src\\readme.md", "파일", "readme.md"),
+            }).ToArray();
+
+            // 접두사 없음: 명령만 — 즐겨찾기·폴더 항목은 빠짐
+            Assert.Equal(new[] { "tools.git" }, Ids(CommandPaletteFilter.Filter(commands, "git", null)));
+            Assert.Equal(Sample.Length, CommandPaletteFilter.Filter(commands, "", null).Count);
+            Assert.Equal(new[] { "favorite:D:\\git" }, Ids(CommandPaletteFilter.Filter(commands, "*git", null)));
+            Assert.Equal(new[] { "item:C:\\src\\.gitignore" }, Ids(CommandPaletteFilter.Filter(commands, "@git", null)));
+            Assert.Equal(2, CommandPaletteFilter.Filter(commands, "@", null).Count);
+            Assert.True(CommandPaletteFilter.IsFolderItem(commands[commands.Length - 1]));
+            Assert.False(CommandPaletteFilter.IsFolderItem(commands[0]));
+        }
+
+        [Fact]
+        public void SelectFolderItems_RecentFilesFirst_CappedAtTen_AllFolders()
+        {
+            var baseTime = new DateTime(2026, 1, 1);
+            // 파일 15개(f0이 가장 오래됨, f14가 최신)와 폴더 3개를 섞어 둔다.
+            var items = Enumerable.Range(0, 15).Select(i => (Name: "f" + i, Dir: false, Mod: baseTime.AddDays(i)))
+                .Concat(new[] { (Name: "d0", Dir: true, Mod: baseTime), (Name: "d1", Dir: true, Mod: baseTime.AddDays(99)), (Name: "d2", Dir: true, Mod: baseTime) })
+                .OrderBy(x => x.Name.GetHashCode())
+                .ToList();
+
+            var picked = CommandPaletteFilter.SelectFolderItems(items, x => x.Dir, x => x.Mod, CommandPaletteFilter.MaxFolderItemFiles)
+                .Select(x => x.Name).ToArray();
+
+            Assert.Equal(new[] { "f14", "f13", "f12", "f11", "f10", "f9", "f8", "f7", "f6", "f5" }, picked.Take(10).ToArray());
+            Assert.Equal(new[] { "d0", "d1", "d2" }, picked.Skip(10).OrderBy(n => n).ToArray());
+            Assert.Equal(13, picked.Length);
+        }
+
+        [Fact]
         public void EmptyQuery_KeepsOrder_RecentFirst()
         {
             var result = CommandPaletteFilter.Filter(Sample, "", new[] { "app.settings", "tools.git" });

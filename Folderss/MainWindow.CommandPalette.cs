@@ -1,3 +1,4 @@
+using Folderss.Models;
 using Folderss.Services;
 using System;
 using System.Collections.Generic;
@@ -38,14 +39,19 @@ namespace Folderss
             var palette = new CommandPaletteWindow(
                 BuildPaletteCommands(),
                 history.RecentIds,
-                e => _keyBindingService.Matches(e, "CommandPalette"))
+                e => _keyBindingService.Matches(e, "CommandPalette"),
+                BuildFolderItemCommands)
             {
                 Owner = this
             };
             palette.CommandChosen += command =>
             {
-                history.Record(command.Id);
-                SaveCommandHistory(history);
+                // 활성 폴더 항목('@')은 폴더마다 달라 최근 기록에 남기지 않는다.
+                if (!CommandPaletteFilter.IsFolderItem(command))
+                {
+                    history.Record(command.Id);
+                    SaveCommandHistory(history);
+                }
                 // 팔레트가 닫히고 메인 창이 다시 활성화된 뒤 실행한다(대화상자를 여는 명령의 소유자·포커스가 맞게).
                 Dispatcher.BeginInvoke(new Action(() => RunPaletteCommand(command)), DispatcherPriority.Input);
             };
@@ -213,10 +219,97 @@ namespace Folderss
             Global("app.update", "Folderss", "업데이트 확인", () => CheckUpdate_Click(this, null), null, "update 업데이트");
             Global("app.exit", "Folderss", "종료", () => Exit_Click(this, null), null, "exit quit close");
 
+            // ── 즐겨찾기 목록 ──
+            AddFavoriteCommands(list, inPerspective);
+
             // ── 사용자 명령 ──
             AddUserCommands(list, inPerspective);
 
             return list;
+        }
+
+        /// <summary>즐겨찾기 폴더·파일마다 명령 하나. 즐겨찾기 패널을 더블클릭한 것과 같은 경로(FavoritesPanel_NavigateRequested)로 연다.</summary>
+        private void AddFavoriteCommands(List<PaletteCommand> list, bool inPerspective)
+        {
+            FavoritesConfiguration config;
+            try
+            {
+                config = FavoritesService.Load();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("팔레트: 즐겨찾기 읽기 실패 - " + ex.Message);
+                return;
+            }
+
+            foreach (var group in config.Groups)
+            {
+                foreach (var favorite in group.Favorites)
+                {
+                    if (favorite.IsSpecial || string.IsNullOrWhiteSpace(favorite.Path))
+                        continue;
+
+                    var target = favorite;
+                    var name = string.IsNullOrWhiteSpace(favorite.Name) ? favorite.Path : favorite.Name;
+                    list.Add(new PaletteCommand
+                    {
+                        Id = "favorite:" + favorite.Path,
+                        Category = "즐겨찾기",
+                        Title = (favorite.IsFile ? "파일 열기: " : "폴더 이동: ") + name,
+                        Keywords = "favorite bookmark 즐겨찾기 " + group.Name + " " + favorite.Path,
+                        Description = favorite.Path,
+                        IsEnabled = !inPerspective,
+                        DisabledReason = inPerspective ? PerspectiveDisabledReason : null,
+                        Execute = () => OpenFavoriteFromPalette(target)
+                    });
+                }
+            }
+        }
+
+        /// <summary>
+        /// '@' 항목: 활성 패널에 지금 보이는 항목 중 최근 수정 파일 10개 + 폴더 전부. 팔레트에서 '@'를 처음 칠 때만 부른다.
+        /// 디스크를 다시 읽지 않고(수정일은 패널이 이미 가진 값), 고르면 패널에서 그 항목을 선택한다(실행하지 않음).
+        /// </summary>
+        private IReadOnlyList<PaletteCommand> BuildFolderItemCommands()
+        {
+            var list = new List<PaletteCommand>();
+            var pane = ActivePane;
+            if (pane == null)
+                return list;
+            var inPerspective = IsPluginPerspectiveActive;
+
+            var items = CommandPaletteFilter.SelectFolderItems(pane.CurrentItems, i => i.IsDirectory, i => i.ModifiedAt,
+                CommandPaletteFilter.MaxFolderItemFiles);
+            foreach (var item in items)
+            {
+                if (string.IsNullOrEmpty(item.FullPath))
+                    continue;
+                var path = item.FullPath;
+                list.Add(new PaletteCommand
+                {
+                    Id = CommandPaletteFilter.FolderItemIdPrefix + path,
+                    Category = item.IsDirectory ? "폴더" : "파일",
+                    Title = item.Name,
+                    Description = pane.CurrentPath,
+                    IsEnabled = !inPerspective,
+                    DisabledReason = inPerspective ? PerspectiveDisabledReason : null,
+                    Execute = () => pane.SelectAndScrollTo(path)
+                });
+            }
+            return list;
+        }
+
+        private void OpenFavoriteFromPalette(FavoriteLocation favorite)
+        {
+            var exists = favorite.IsFile ? File.Exists(favorite.Path) : Directory.Exists(favorite.Path);
+            if (!exists)
+            {
+                MessageBox.Show(this, favorite.IsFile ? "즐겨찾기 파일이 존재하지 않습니다." : "즐겨찾기 폴더가 존재하지 않습니다.",
+                    "Folderss", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            FavoritesPanel_NavigateRequested(this, new Controls.FavoriteNavigateEventArgs(favorite.Path, favorite.IsFile));
         }
 
         private void AddPluginCommands(List<PaletteCommand> list)

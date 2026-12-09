@@ -41,6 +41,17 @@ namespace Folderss.Services
         }
     }
 
+    /// <summary>팔레트 검색어 접두사로 고르는 보기 모드.</summary>
+    public enum PaletteMode
+    {
+        /// <summary>접두사 없음: 명령만(즐겨찾기·활성 폴더 항목은 빼고).</summary>
+        All,
+        /// <summary>'*': 즐겨찾기만.</summary>
+        Favorites,
+        /// <summary>'@': 활성 폴더 패널에 보이는 항목(하위 폴더는 훑지 않음).</summary>
+        Files
+    }
+
     /// <summary>
     /// 검색어로 명령을 거르고 순서를 정한다.
     /// 검색어를 공백으로 나눈 낱말이 모두 맞아야 남는다(낱말마다 제목 시작 &gt; 제목 단어 시작 &gt; 제목 포함 &gt; 분류·키워드 포함 &gt; 제목 글자 순서 일치).
@@ -53,6 +64,59 @@ namespace Folderss.Services
         public const int TitleContainsScore = 60;
         public const int OtherContainsScore = 40;
         public const int SubsequenceScore = 20;
+        public const string FavoritesPrefix = "*";
+        public const string FilesPrefix = "@";
+        public const string FavoriteIdPrefix = "favorite:";
+        public const string FolderItemIdPrefix = "item:";
+
+        /// <summary>'@'에서 보일 파일 수(최근 수정 순). 폴더는 모두 보인다.</summary>
+        public const int MaxFolderItemFiles = 10;
+
+        /// <summary>
+        /// '@' 목록에 넣을 항목: 최근에 수정한 파일 <paramref name="maxFiles"/>개(최신 순) 다음에 폴더 전부(원래 순서).
+        /// 검색어를 쳐도 이 범위 안에서만 거른다.
+        /// </summary>
+        public static List<T> SelectFolderItems<T>(IEnumerable<T> items, Func<T, bool> isDirectory, Func<T, DateTime> modifiedAt, int maxFiles)
+        {
+            var list = (items ?? Enumerable.Empty<T>()).Where(i => i != null).ToList();
+            var files = list.Where(i => !isDirectory(i)).OrderByDescending(modifiedAt).Take(Math.Max(0, maxFiles));
+            return files.Concat(list.Where(isDirectory)).ToList();
+        }
+
+        public static bool IsFolderItem(PaletteCommand command)
+        {
+            return command.Id != null && command.Id.StartsWith(FolderItemIdPrefix, StringComparison.Ordinal);
+        }
+
+        private static bool InMode(PaletteCommand command, PaletteMode mode)
+        {
+            var isFavorite = command.Id != null && command.Id.StartsWith(FavoriteIdPrefix, StringComparison.Ordinal);
+            var isItem = IsFolderItem(command);
+            switch (mode)
+            {
+                case PaletteMode.Favorites: return isFavorite;
+                case PaletteMode.Files: return isItem;
+                default: return !isFavorite && !isItem;
+            }
+        }
+
+        /// <summary>검색어 맨 앞(앞 공백 무시)의 접두사로 모드를 고르고, 접두사를 뺀 나머지를 <paramref name="rest"/>로 돌려준다.</summary>
+        public static PaletteMode ParseMode(string query, out string rest)
+        {
+            var trimmed = (query ?? string.Empty).TrimStart();
+            if (trimmed.StartsWith(FavoritesPrefix, StringComparison.Ordinal))
+            {
+                rest = trimmed.Substring(FavoritesPrefix.Length);
+                return PaletteMode.Favorites;
+            }
+            if (trimmed.StartsWith(FilesPrefix, StringComparison.Ordinal))
+            {
+                rest = trimmed.Substring(FilesPrefix.Length);
+                return PaletteMode.Files;
+            }
+            rest = query ?? string.Empty;
+            return PaletteMode.All;
+        }
 
         public static List<PaletteCommand> Filter(
             IEnumerable<PaletteCommand> commands,
@@ -62,7 +126,11 @@ namespace Folderss.Services
             if (commands == null)
                 return new List<PaletteCommand>();
 
-            var tokens = Tokenize(query);
+            // 접두사 없음: 명령만. '*' 즐겨찾기만, '@' 활성 폴더 항목만.
+            string rest;
+            var mode = ParseMode(query, out rest);
+
+            var tokens = Tokenize(rest);
             var recentRank = new Dictionary<string, int>(StringComparer.Ordinal);
             if (recentIds != null)
             {
@@ -80,6 +148,8 @@ namespace Folderss.Services
             {
                 var order = index++;
                 if (command == null)
+                    continue;
+                if (!InMode(command, mode))
                     continue;
                 var score = Score(command, tokens);
                 if (score < 0)
