@@ -64,11 +64,12 @@ Ctrl+Shift+P로 이 프로그램만의 명령 팔레트를 연다. 명령 추가
 |---|---|---|---|
 | 열기 | 파일 열기… (Ctrl+O) | `OpenExternalFileWithDialog` | 사용 |
 | 열기 | 경로 열기… | `OpenExternalPathWithPrompt` | 사용 |
+| 열기 | 탐색기로 열기… (기존 파일 분류 `탐색기로 열기`와 합침, id `file.openInExplorer` 유지) | `OpenExternalPathInExplorerWithPrompt` | 사용 |
 | 패널 | 새 패널 추가 (홈 폴더) | `AddFolderPanel(홈)` = `+ 새 패널` 클릭 | 끔 |
 | 패널 | 폴더 패널 추가… (Ctrl+T) | `AddFolderPanel_Click` | 끔 |
 | 찾기 | 파일 찾기 (Ctrl+F) | `ShowSearchPanel` | 끔 |
 | 플러그인 | `<이름> 열기` / `(열림 — 전환)` — 설치된 플러그인마다 | `RunPlugin` | 사용 |
-| 파일 | 새 폴더, 새 파일, 이름 변경, 반대편 패널로 복사/이동, 실행 취소 (파일 작업), 탐색기로 열기, 사용 중인 프로세스 확인…, 압축 풀기…, zip으로 압축… | ⋯ 메뉴 핸들러 | 끔 |
+| 파일 | 새 폴더, 새 파일, 이름 변경, 반대편 패널로 복사/이동, 실행 취소 (파일 작업), 사용 중인 프로세스 확인…, 압축 풀기…, zip으로 압축… | ⋯ 메뉴 핸들러 | 끔 |
 | 파일 | 파일 작업 진행 창 | `ShowFileJobsWindow` | 사용 |
 | 즐겨찾기 | 즐겨찾기에 추가 (현재 폴더 또는 선택한 파일) | `FavoritesPanel_AddCurrentRequested` | 끔 |
 | 즐겨찾기 | `폴더 이동: <이름>` / `파일 열기: <이름>` — 즐겨찾기 항목마다(특수 항목 제외, ID `favorite:<경로>`) | `FavoritesPanel_NavigateRequested`(패널 더블클릭과 동일) | 끔 |

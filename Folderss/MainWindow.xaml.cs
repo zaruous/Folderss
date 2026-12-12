@@ -1894,50 +1894,10 @@ namespace Folderss
                     && Path.GetFullPath(host.CurrentFilePath).StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
         }
 
+        /// <summary>⋯ 메뉴 `탐색기로 열기…`: 경로 대화상자(활성 패널의 선택 항목·현재 폴더를 미리 채움)를 거쳐 탐색기로 연다.</summary>
         private void OpenInExplorer_Click(object sender, RoutedEventArgs e)
         {
-            if (ActivePane.IsInArchive)
-            {
-                // zip 안 위치는 탐색기 경로가 아니다 — zip 파일을 고른 탐색기 창을 연다.
-                OpenPathInExplorer(ActivePane.ArchivePath);
-                return;
-            }
-            var selected = ActivePane.SelectedItem;
-            string arguments;
-
-            if (selected != null && !selected.IsDirectory)
-            {
-                if (!File.Exists(selected.FullPath))
-                {
-                    MessageBox.Show("파일을 찾을 수 없습니다.", "탐색기를 열 수 없습니다", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                arguments = "/select,\"" + selected.FullPath + "\"";
-            }
-            else
-            {
-                var path = selected != null ? selected.FullPath : ActivePane.CurrentPath;
-                if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
-                {
-                    MessageBox.Show("폴더를 찾을 수 없습니다.", "탐색기를 열 수 없습니다", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                arguments = "\"" + path + "\"";
-            }
-
-            try
-            {
-                Process.Start(new ProcessStartInfo("explorer.exe", arguments)
-                {
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception exception)
-            {
-                MessageBox.Show(exception.Message, "탐색기를 열 수 없습니다", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            OpenExternalPathInExplorerWithPrompt();
         }
 
         public bool IsPathPinLocked(string path)

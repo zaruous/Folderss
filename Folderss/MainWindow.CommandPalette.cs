@@ -143,6 +143,9 @@ namespace Folderss
                 "폴더 패널 밖의 파일을 골라 뷰어 탭으로 엽니다");
             Global("open.path", "열기", "경로 열기…", OpenExternalPathWithPrompt, null, "open path folder 폴더 경로 붙여",
                 "파일 또는 폴더 경로를 붙여 넣어 엽니다(파일은 뷰어 탭, 폴더는 새 폴더 패널)");
+            Global("file.openInExplorer", "열기", "탐색기로 열기…", OpenExternalPathInExplorerWithPrompt, null,
+                "open path explorer reveal 탐색기 폴더 경로 이동 붙여",
+                "경로를 Windows 탐색기로 엽니다(활성 패널의 선택 항목·현재 폴더를 미리 채움, 폴더는 그 폴더로 이동, 파일은 선택)");
             Pane("panel.addHome", "패널", "새 패널 추가 (홈 폴더)", () => AddFolderPanel(home), null, "new panel tab add 탭",
                 "`+ 새 패널` 탭을 누른 것과 같습니다");
             Pane("panel.addFolder", "패널", "폴더 패널 추가… (폴더 선택)", () => AddFolderPanel_Click(this, null), "AddPanel",
@@ -163,7 +166,6 @@ namespace Folderss
             Pane("file.moveToOther", "파일", "반대편 패널로 이동", () => Move_Click(this, null), "Move", "move");
             Pane("file.undo", "파일", "실행 취소 (파일 작업)", UndoLastFileOperation, "UndoFileOperation", "undo 되돌리기");
             Global("file.jobs", "파일", "파일 작업 진행 창", () => ShowFileJobsWindow(auto: false), null, "jobs queue progress 대기열 진행률");
-            Pane("file.openInExplorer", "파일", "탐색기로 열기", () => OpenInExplorer_Click(this, null), null, "explorer reveal 탐색기");
             Pane("file.lockedBy", "파일", "사용 중인 프로세스 확인…", () => InspectLockedFile_Click(this, null), null, "lock process handle 잠김");
             Pane("file.extract", "파일", "압축 풀기…", () => ExtractArchive_Click(this, null), null, "unzip extract zip");
             Pane("file.compress", "파일", "zip으로 압축…", () => CompressToZip_Click(this, null), null, "zip compress 압축");

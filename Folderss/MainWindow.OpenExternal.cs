@@ -49,10 +49,18 @@ namespace Folderss
             var path = new MenuItem
             {
                 Header = "경로 열기…",
-                ToolTip = "파일 또는 폴더 경로를 붙여 넣어 엽니다. 파일은 뷰어 탭, 폴더는 새 폴더 패널로 열립니다."
+                ToolTip = "파일 또는 폴더 경로를 붙여 넣어 엽니다. 파일은 뷰어 탭, 폴더는 새 폴더 패널로 열립니다(대화상자에서 탐색기로 열기도 고를 수 있음)."
             };
             path.Click += (s, e) => OpenExternalPathWithPrompt();
             menu.Items.Add(path);
+
+            var explorerPath = new MenuItem
+            {
+                Header = "탐색기로 열기…",
+                ToolTip = "경로를 Windows 탐색기로 엽니다. 활성 패널의 선택 항목(없으면 현재 폴더)을 미리 채웁니다. 폴더는 그 폴더로 이동하고, 파일은 들어 있는 폴더에서 선택합니다."
+            };
+            explorerPath.Click += (s, e) => OpenExternalPathInExplorerWithPrompt();
+            menu.Items.Add(explorerPath);
 
             menu.PlacementTarget = placementTarget;
             menu.Placement = atMouse
@@ -102,25 +110,56 @@ namespace Folderss
 
         private void OpenExternalPathWithPrompt()
         {
-            string suggestion = null;
-            try
+            OpenExternalPathWithPrompt(inExplorer: false);
+        }
+
+        /// <summary>
+        /// `탐색기로 열기…`: 경로를 입력받아 Windows 탐색기로 연다(폴더는 그 폴더로 이동, 파일은 상위 폴더에서 선택).
+        /// 입력란은 활성 패널의 선택 항목(없으면 현재 폴더)으로 채우고, 퍼스펙티브 중이거나 패널 경로가 없으면 클립보드 경로로 채운다.
+        /// </summary>
+        private void OpenExternalPathInExplorerWithPrompt()
+        {
+            OpenExternalPathWithPrompt(inExplorer: true);
+        }
+
+        /// <summary>
+        /// 경로 입력 대화상자. 확인(Enter)은 기본 동작 — inExplorer가 false면 이 프로그램(파일은 뷰어 탭, 폴더는 새 폴더 패널),
+        /// true면 탐색기 — 이고, 다른 쪽은 대화상자의 두 번째 버튼으로 고른다.
+        /// </summary>
+        private void OpenExternalPathWithPrompt(bool inExplorer)
+        {
+            // 탐색기로 열기는 활성 패널 경로를 먼저, 없으면(퍼스펙티브 중 등) 경로 열기처럼 클립보드 경로를 채운다.
+            var suggestion = inExplorer ? GetActivePaneExplorerTarget() : null;
+            if (suggestion == null)
             {
-                if (Clipboard.ContainsFileDropList())
-                    suggestion = Clipboard.GetFileDropList().Cast<string>().FirstOrDefault();
-                else if (Clipboard.ContainsText())
-                    suggestion = ExternalPathInput.SuggestFromText(Clipboard.GetText());
-            }
-            catch (System.Runtime.InteropServices.ExternalException)
-            {
-                // 다른 프로그램이 클립보드를 잡고 있으면 빈 입력란으로 시작한다.
+                try
+                {
+                    if (Clipboard.ContainsFileDropList())
+                        suggestion = Clipboard.GetFileDropList().Cast<string>().FirstOrDefault();
+                    else if (Clipboard.ContainsText())
+                        suggestion = ExternalPathInput.SuggestFromText(Clipboard.GetText());
+                }
+                catch (System.Runtime.InteropServices.ExternalException)
+                {
+                    // 다른 프로그램이 클립보드를 잡고 있으면 빈 입력란으로 시작한다.
+                }
             }
 
-            var prompt = new PromptWindow("경로 열기", "열 파일 또는 폴더의 경로를 입력하세요.", suggestion ?? string.Empty)
-            {
-                Owner = this
-            };
+            const string InAppText = "이 프로그램에서 열기";
+            const string InAppTip = "파일은 뷰어 탭, 폴더는 새 폴더 패널로 엽니다.";
+            const string ExplorerText = "탐색기로 이동";
+            const string ExplorerTip = "Windows 탐색기 창을 열어 그 폴더로 이동합니다. 파일이면 들어 있는 폴더에서 선택합니다.";
+
+            var prompt = inExplorer
+                ? new PromptWindow("탐색기로 열기", "탐색기로 이동할 폴더(또는 파일) 경로를 입력하세요.", suggestion ?? string.Empty)
+                : new PromptWindow("경로 열기", "열 파일 또는 폴더의 경로를 입력하세요.", suggestion ?? string.Empty);
+            prompt.Owner = this;
+            prompt.Width = 520;
+            prompt.SetOkText(inExplorer ? "이동" : InAppText);
+            prompt.AddAlternateButton(inExplorer ? InAppText : ExplorerText, inExplorer ? InAppTip : ExplorerTip);
             if (prompt.ShowDialog() != true)
                 return;
+            var useExplorer = inExplorer != prompt.AlternateChosen;
 
             var path = ExternalPathInput.Normalize(prompt.Value);
             if (path == null || ExternalPathInput.Classify(path) == ExternalPathInput.Kind.None)
@@ -129,7 +168,46 @@ namespace Folderss
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            OpenExternalPaths(new[] { path });
+            if (useExplorer)
+                OpenExternalPathInExplorer(path);
+            else
+                OpenExternalPaths(new[] { path });
+        }
+
+        /// <summary>활성 폴더 패널의 선택 항목(없으면 현재 폴더) 실제 경로. zip 안이면 zip 파일. 퍼스펙티브 중·없는 경로면 null.</summary>
+        private string GetActivePaneExplorerTarget()
+        {
+            if (IsPluginPerspectiveActive)
+                return null;
+            var pane = ActivePane;
+            if (pane == null)
+                return null;
+            string path;
+            if (pane.IsInArchive)
+                path = pane.ArchivePath;
+            else
+                path = pane.SelectedItem != null ? pane.SelectedItem.FullPath : pane.CurrentPath;
+            path = ExternalPathInput.Normalize(path);
+            return ExternalPathInput.Classify(path) == ExternalPathInput.Kind.None ? null : path;
+        }
+
+        /// <summary>탐색기로 연다: 폴더는 그 폴더 안으로 이동한 창, 파일은 들어 있는 폴더에서 그 파일을 선택한 창.</summary>
+        private void OpenExternalPathInExplorer(string path)
+        {
+            var kind = ExternalPathInput.Classify(path);
+            if (kind == ExternalPathInput.Kind.None)
+                return;
+            var arguments = kind == ExternalPathInput.Kind.Folder
+                ? "\"" + path + "\""
+                : "/select,\"" + path + "\"";
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = true });
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show(this, exception.Message, "탐색기를 열 수 없습니다", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         /// <summary>파일은 뷰어 탭, 폴더는 새 폴더 패널로 연다. 이미 열린 탭이 있으면 그 탭을 보인다.</summary>
