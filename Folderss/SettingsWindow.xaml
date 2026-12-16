@@ -66,6 +66,9 @@
                         </Style>
                     </ListBox.Resources>
 
+                    <ListBoxItem Tag="General">
+                        <TextBlock Text="일반"/>
+                    </ListBoxItem>
                     <ListBoxItem Tag="Shortcuts">
                         <TextBlock Text="단축키"/>
                     </ListBoxItem>
@@ -168,6 +171,36 @@
                                    TextTrimming="CharacterEllipsis" Foreground="{DynamicResource SecondaryText}"/>
                     </DockPanel>
                 </Grid>
+
+                <!-- General panel: 프로그램 글꼴·기본 글자 크기 (GeneralSettingsService, AppFontManager) -->
+                <ScrollViewer x:Name="GeneralPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="24,16">
+                        <TextBlock Text="일반" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock FontSize="11" Margin="0,0,0,16" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}"
+                                   Text="저장하면 열린 창에 바로 적용됩니다. 크기를 따로 정해 둔 글자(제목·안내 문구 등), 메뉴·툴팁, 뷰어 안의 글자는 바뀌지 않습니다."/>
+
+                        <TextBlock Text="글꼴" FontWeight="SemiBold"/>
+                        <ComboBox x:Name="GeneralFontFamilyCombo" Margin="0,6,0,0" Width="280" HorizontalAlignment="Left"
+                                  IsEditable="True" IsTextSearchEnabled="True"
+                                  SelectionChanged="GeneralFont_Changed" LostFocus="GeneralFont_Changed"/>
+                        <TextBlock FontSize="11" Margin="0,3,0,0" Foreground="{DynamicResource SecondaryText}"
+                                   Text="(테마 기본)을 고르면 테마에 정해진 글꼴을 씁니다."/>
+
+                        <TextBlock Text="기본 글자 크기" FontWeight="SemiBold" Margin="0,16,0,0"/>
+                        <ComboBox x:Name="GeneralFontSizeCombo" Margin="0,6,0,0" Width="120" HorizontalAlignment="Left"
+                                  IsEditable="True"
+                                  SelectionChanged="GeneralFont_Changed" LostFocus="GeneralFont_Changed"/>
+                        <TextBlock FontSize="11" Margin="0,3,0,0" Foreground="{DynamicResource SecondaryText}"
+                                   Text="8~32. (기본)을 고르면 창마다 원래 크기를 씁니다."/>
+
+                        <TextBlock Text="미리 보기" FontWeight="SemiBold" Margin="0,16,0,0"/>
+                        <Border Margin="0,6,0,0" Padding="10,8" BorderThickness="1"
+                                BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource ControlBackground}">
+                            <TextBlock x:Name="GeneralFontPreview" TextWrapping="Wrap"
+                                       Text="가나다라 ABCabc 0123 — 다람쥐 헌 쳇바퀴에 타고파"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
 
                 <!-- Theme panel -->
                 <Grid x:Name="ThemePanel" Margin="24,16" Visibility="Collapsed">

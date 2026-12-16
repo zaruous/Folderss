@@ -249,6 +249,7 @@ namespace Folderss
             InitializeGitPanel();
             InitializeDiffPanel();
             InitializeCapturePanel();
+            InitializeGeneralPanel();
             InitializeNetworkPanel();
             InitializePathCopyPanel();
             InitializePluginPages();
@@ -598,6 +599,7 @@ namespace Folderss
             var item = TabNav.SelectedItem as System.Windows.Controls.ListBoxItem;
             var tag = item?.Tag?.ToString();
 
+            GeneralPanel.Visibility   = tag == "General"   ? Visibility.Visible : Visibility.Collapsed;
             ShortcutsPanel.Visibility = tag == "Shortcuts" ? Visibility.Visible : Visibility.Collapsed;
             ThemePanel.Visibility     = tag == "Theme"     ? Visibility.Visible : Visibility.Collapsed;
             ViewersPanel.Visibility   = tag == "Viewers"   ? Visibility.Visible : Visibility.Collapsed;
@@ -777,7 +779,7 @@ namespace Folderss
                     "콘솔 설정 오류",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
-                TabNav.SelectedIndex = 4;
+                SelectTab("Console");
                 ConsoleFontSizeBox.Focus();
                 ConsoleFontSizeBox.SelectAll();
                 return false;
@@ -791,16 +793,21 @@ namespace Folderss
                     "콘솔 설정 오류",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
-                TabNav.SelectedIndex = 4;
+                SelectTab("Console");
                 ConsoleDefaultProfileCombo.Focus();
                 return false;
             }
+
+            if (!TryCollectGeneralSettings())
+                return false;
 
             if (!TryCollectGitSettings() || !TryCollectDiffSettings() || !TryCollectCaptureSettings())
                 return false;
 
             CollectNetworkSettings();
             CollectPathCopySettings();
+            // 파일 저장이 실패해도 이번 실행 중에는 적용한다(다른 설정과 같음).
+            AppFontManager.Apply(_workingGeneral);
             _workingConsoleSettings.FontSize = fontSize;
             _workingConsoleSettings.PreferredProfileKey = preferredProfileKey;
             _workingConsoleSettings.CustomProfiles = _workingConsoleProfiles
@@ -811,6 +818,7 @@ namespace Folderss
             // 파일 쓰기가 실패해도 이번 실행 중에는 변경이 적용되어 있고, 다음 실행 때 복원되지 않는다는 점만 알리면 된다.
             // 저장 서비스는 예외를 삼키지 않아야 한다 — 삼키면 다른 PC에서 권한·보안 프로그램 문제로 저장이 안 될 때 원인을 알 수 없다.
             var failures = new List<string>();
+            TrySave(failures, "일반", "general-settings.xml", () => GeneralSettingsService.Save(_workingGeneral));
             TrySave(failures, "단축키", "keybindings.xml", () => _service.Save(_workingBindings));
             TrySave(failures, "뷰어 매핑", "viewer-config.json", () => _viewerConfig.ReplaceMappings(
                 _workingMappings.Select(item => new KeyValuePair<string, string>(item.Extension, item.ViewerKey))));

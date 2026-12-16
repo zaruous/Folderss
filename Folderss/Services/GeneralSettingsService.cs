@@ -1,0 +1,100 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Xml;
+
+namespace Folderss.Services
+{
+    /// <summary>설정 창 "일반" 탭: 프로그램 전체 글꼴과 기본 글자 크기. 비워 두면(null) 지금까지와 같은 기본값을 쓴다.</summary>
+    public sealed class GeneralSettings
+    {
+        public const double MinFontSize = 8;
+        public const double MaxFontSize = 32;
+
+        /// <summary>글꼴 이름. null이면 테마의 <c>AppFontFamily</c>.</summary>
+        public string FontFamily { get; set; }
+
+        /// <summary>기본 글자 크기(pt가 아닌 WPF 단위). null이면 창마다 원래 크기.</summary>
+        public double? FontSize { get; set; }
+
+        public GeneralSettings Clone() => (GeneralSettings)MemberwiseClone();
+    }
+
+    /// <summary><c>%LOCALAPPDATA%\Folderss\general-settings.xml</c>에 저장한다.</summary>
+    public static class GeneralSettingsService
+    {
+        public static readonly string DefaultConfigPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Folderss", "general-settings.xml");
+
+        private static GeneralSettings _current;
+
+        public static GeneralSettings Current
+        {
+            get { return _current ?? (_current = Load(DefaultConfigPath)); }
+        }
+
+        public static GeneralSettings Load(string path)
+        {
+            var settings = new GeneralSettings();
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                return settings;
+
+            try
+            {
+                var doc = new XmlDocument();
+                doc.Load(path);
+                var root = doc.DocumentElement;
+                if (root == null)
+                    return settings;
+
+                var family = root.GetAttribute("fontFamily").Trim();
+                settings.FontFamily = family.Length == 0 ? null : family;
+                if (TryParseFontSize(root.GetAttribute("fontSize"), out var size))
+                    settings.FontSize = size;
+            }
+            catch (Exception ex)
+            {
+                // 읽기 실패는 기본값으로 동작한다(다른 설정 서비스와 같음).
+                System.Diagnostics.Debug.WriteLine(Path.GetFileName(path) + " 읽기 실패: " + ex);
+            }
+            return settings;
+        }
+
+        /// <summary>파일에 저장하고 <see cref="Current"/>를 바꾼다. 실패는 예외로 알린다.</summary>
+        public static void Save(GeneralSettings settings)
+        {
+            _current = settings.Clone();
+            Save(settings, DefaultConfigPath);
+        }
+
+        public static void Save(GeneralSettings settings, string path)
+        {
+            if (settings == null)
+                throw new ArgumentNullException(nameof(settings));
+
+            var doc = new XmlDocument();
+            var root = doc.CreateElement("general");
+            if (!string.IsNullOrWhiteSpace(settings.FontFamily))
+                root.SetAttribute("fontFamily", settings.FontFamily.Trim());
+            if (settings.FontSize.HasValue)
+                root.SetAttribute("fontSize", settings.FontSize.Value.ToString(CultureInfo.InvariantCulture));
+            doc.AppendChild(root);
+            SettingsFile.Write(path, doc.Save);
+        }
+
+        /// <summary>범위(<see cref="GeneralSettings.MinFontSize"/>~<see cref="GeneralSettings.MaxFontSize"/>) 안의 숫자면 true.</summary>
+        public static bool TryParseFontSize(string text, out double size)
+        {
+            size = 0;
+            if (string.IsNullOrWhiteSpace(text)
+                || !double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                || double.IsNaN(value)
+                || value < GeneralSettings.MinFontSize
+                || value > GeneralSettings.MaxFontSize)
+                return false;
+            size = value;
+            return true;
+        }
+    }
+}

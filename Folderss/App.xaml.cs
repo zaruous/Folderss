@@ -14,6 +14,7 @@ namespace Folderss
             // 실행 중 .NET 업데이트로 런타임 폴더가 지워져도 RichTextBox 복사·잘라내기(WPF InternalEncoding)가 죽지 않게 CodePages를 미리 불러 둔다.
             System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
             ThemeManager.ApplySavedTheme();
+            AppFontManager.Apply(GeneralSettingsService.Current);
             // 플러그인 코드에서 난 UI 스레드 예외만 처리해 본체가 죽지 않게 한다. 본체 예외는 기록한 뒤 기존대로 둔다(종료).
             DispatcherUnhandledException += (sender, args) =>
             {
