@@ -337,6 +337,7 @@ namespace Folderss
         /// <summary>
         /// 플러그인 퍼스펙티브가 보이는 동안 ⋯ 메뉴에서 파일·패널 대상 항목을 끈다(숨겨진 패널의 선택에 작업이 가지 않게).
         /// 어디서나 쓸 수 있는 항목은 XAML에서 <c>Tag="global"</c>.
+        /// 묶음 하위 메뉴(<c>Tag="group"</c>)는 자식마다 같은 규칙을 적용하고, 켜진 자식이 하나도 없으면 묶음 자체도 끈다.
         /// </summary>
         private void UpdateMainMenuForPerspective()
         {
@@ -346,14 +347,30 @@ namespace Folderss
             _menuItemsDisabledByPerspective.Clear();
             if (!IsPluginPerspectiveActive)
                 return;
-            foreach (var item in MainContextMenu.Items.OfType<MenuItem>())
+            DisablePaneOnlyMenuItems(MainContextMenu.Items);
+        }
+
+        /// <summary>global이 아닌 항목을 끄고, 보이는 항목 중 켜진 것이 남았는지 돌려준다.</summary>
+        private bool DisablePaneOnlyMenuItems(ItemCollection items)
+        {
+            var anyEnabled = false;
+            foreach (var item in items.OfType<MenuItem>())
             {
-                if (item.IsEnabled && !string.Equals(item.Tag as string, "global", StringComparison.Ordinal))
+                if (!item.IsEnabled)
+                    continue;
+                var tag = item.Tag as string;
+                var keep = string.Equals(tag, "global", StringComparison.Ordinal)
+                    || (string.Equals(tag, "group", StringComparison.Ordinal) && DisablePaneOnlyMenuItems(item.Items));
+                if (keep)
                 {
-                    item.IsEnabled = false;
-                    _menuItemsDisabledByPerspective.Add(item);
+                    if (item.Visibility == Visibility.Visible)
+                        anyEnabled = true;
+                    continue;
                 }
+                item.IsEnabled = false;
+                _menuItemsDisabledByPerspective.Add(item);
             }
+            return anyEnabled;
         }
 
         private readonly List<MenuItem> _menuItemsDisabledByPerspective = new List<MenuItem>();

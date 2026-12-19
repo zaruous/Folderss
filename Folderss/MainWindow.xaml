@@ -90,30 +90,60 @@
                                       ToolTip="명령 이름을 입력해 파일·패널·플러그인·테마·설정·사용자 명령을 실행합니다."/>
                             <Separator/>
                             <MenuItem Header="폴더 패널 추가..." InputGestureText="Ctrl+T" Click="AddFolderPanel_Click"/>
-                            <MenuItem Header="파일 열기..." InputGestureText="Ctrl+O" Click="OpenExternalFile_Click" Tag="global"
-                                      ToolTip="폴더 패널 밖의 파일을 골라 뷰어 탭으로 엽니다."/>
-                            <MenuItem Header="경로 열기..." Click="OpenExternalPath_Click" Tag="global"
-                                      ToolTip="파일 또는 폴더 경로를 붙여 넣어 엽니다(파일은 뷰어 탭, 폴더는 새 폴더 패널). 대화상자에서 탐색기로 열기도 고를 수 있습니다."/>
-                            <MenuItem Header="새 폴더" InputGestureText="Ctrl+Shift+N" Click="NewFolder_Click"/>
-                            <MenuItem Header="새 파일" InputGestureText="Ctrl+N" Click="NewFile_Click"/>
-                            <MenuItem Header="반대편 패널로 복사" Click="Copy_Click"
-                                      ToolTip="선택한 항목을 반대편 패널 폴더로 복사합니다(백그라운드 대기열, 진행률·일시정지·취소, Ctrl+Z로 실행 취소)."/>
-                            <MenuItem Header="반대편 패널로 이동" InputGestureText="F6" Click="Move_Click"/>
-                            <MenuItem Header="반대편 패널에 링크 만들기" Click="CreateLink_Click"
-                                      ToolTip="선택한 항목을 가리키는 심볼릭 링크를 반대편 패널 폴더에 만듭니다. 권한이 없으면 폴더는 junction으로 만듭니다."/>
-                            <Separator/>
-                            <MenuItem Header="이름 변경" InputGestureText="F2" Click="Rename_Click"/>
-                            <MenuItem Header="휴지통으로 이동" InputGestureText="Delete" Click="Delete_Click"/>
+                            <!-- Tag="group": 묶음 메뉴. 플러그인 퍼스펙티브 중에는 자식마다 global 여부로 켜고 끈다 (UpdateMainMenuForPerspective) -->
+                            <MenuItem Tag="group" Header="열기">
+                                <MenuItem Header="파일 열기..." InputGestureText="Ctrl+O" Click="OpenExternalFile_Click" Tag="global"
+                                          ToolTip="폴더 패널 밖의 파일을 골라 뷰어 탭으로 엽니다."/>
+                                <MenuItem Header="경로 열기..." Click="OpenExternalPath_Click" Tag="global"
+                                          ToolTip="파일 또는 폴더 경로를 붙여 넣어 엽니다(파일은 뷰어 탭, 폴더는 새 폴더 패널). 대화상자에서 탐색기로 열기도 고를 수 있습니다."/>
+                                <MenuItem Header="탐색기로 열기..." Click="OpenInExplorer_Click" Tag="global"
+                                          ToolTip="경로를 확인·수정한 뒤 [이동]으로 Windows 탐색기에서 엽니다. 입력란에는 활성 패널의 선택 항목(없으면 현재 폴더)이 미리 채워집니다. 폴더는 그 폴더로 이동하고, 파일은 들어 있는 폴더에서 선택합니다."/>
+                                <Separator x:Name="OpenWithSeparator" Visibility="Collapsed"/>
+                                <MenuItem x:Name="OpenWithMenuItem" Header="다음으로 열기" Visibility="Collapsed"/>
+                            </MenuItem>
+                            <MenuItem Tag="group" Header="파일">
+                                <MenuItem Header="새 폴더" InputGestureText="Ctrl+Shift+N" Click="NewFolder_Click"/>
+                                <MenuItem Header="새 파일" InputGestureText="Ctrl+N" Click="NewFile_Click"/>
+                                <Separator/>
+                                <MenuItem Header="반대편 패널로 복사" Click="Copy_Click"
+                                          ToolTip="선택한 항목을 반대편 패널 폴더로 복사합니다(백그라운드 대기열, 진행률·일시정지·취소, Ctrl+Z로 실행 취소)."/>
+                                <MenuItem Header="반대편 패널로 이동" InputGestureText="F6" Click="Move_Click"/>
+                                <MenuItem Header="반대편 패널에 링크 만들기" Click="CreateLink_Click"
+                                          ToolTip="선택한 항목을 가리키는 심볼릭 링크를 반대편 패널 폴더에 만듭니다. 권한이 없으면 폴더는 junction으로 만듭니다."/>
+                                <Separator/>
+                                <MenuItem Header="이름 변경" InputGestureText="F2" Click="Rename_Click"/>
+                                <MenuItem Header="휴지통으로 이동" InputGestureText="Delete" Click="Delete_Click"/>
+                            </MenuItem>
+                            <!-- 머리글이 "실행 취소: 복사 'a.txt'"처럼 바뀌므로 하위로 넣지 않는다 (UpdateUndoMenuItem) -->
                             <MenuItem x:Name="UndoFileOperationMenuItem" Header="실행 취소" InputGestureText="Ctrl+Z" Click="UndoFileOperation_Click"/>
-                            <MenuItem Tag="global" Header="파일 작업 진행 창…" Click="ShowFileJobs_Click"
-                                      ToolTip="복사·이동·삭제 대기열과 진행률(일시정지·취소)을 보입니다."/>
-                            <MenuItem Header="사용 중인 프로세스 확인…" Click="InspectLockedFile_Click"
-                                      ToolTip="선택한 파일(또는 현재 폴더)을 다른 프로세스가 사용 중인지 확인합니다."/>
-                            <Separator x:Name="OpenWithSeparator" Visibility="Collapsed"/>
-                            <MenuItem x:Name="OpenWithMenuItem" Header="다음으로 열기" Visibility="Collapsed"/>
-                            <Separator/>
+                            <!-- 항목은 메뉴를 열 때 활성 패널의 선택으로 채운다 (FolderBrowser.FillPathCopyMenu) -->
+                            <MenuItem x:Name="CopyPathMenuItem" Header="경로 복사"
+                                      ToolTip="활성 패널에서 선택한 항목(없으면 현재 폴더)의 경로를 형식을 골라 텍스트로 복사합니다.">
+                                <MenuItem Header="(복사할 항목 없음)" IsEnabled="False"/>
+                            </MenuItem>
                             <MenuItem Header="새로 고침" InputGestureText="Ctrl+R" Click="Refresh_Click"/>
-                            <MenuItem Header="보기">
+                            <Separator/>
+                            <MenuItem Tag="group" Header="도구">
+                                <MenuItem Header="압축 풀기…" Click="ExtractArchive_Click"
+                                          ToolTip="선택한 zip 파일(zip 안이면 선택한 항목, 없으면 zip 전체)의 압축을 풉니다. 풀 위치·같은 이름 처리를 고릅니다."/>
+                                <MenuItem Header="zip으로 압축…" Click="CompressToZip_Click"
+                                          ToolTip="선택한 파일·폴더를 새 zip 파일로 묶습니다. 이름·위치·압축 수준을 고릅니다."/>
+                                <Separator/>
+                                <MenuItem Header="두 파일 비교…" Click="CompareFiles_Click"
+                                          ToolTip="현재 폴더 패널에서 선택한 파일 두 개를 비교합니다 (목록 위쪽 파일이 왼쪽). 저장소 밖 파일도 됩니다."/>
+                                <MenuItem Header="폴더 비교…" Click="CompareFolders_Click"
+                                          ToolTip="활성 패널과 반대편 패널의 현재 폴더를 비교 창에서 비교합니다 (활성 패널에서 폴더 두 개를 골랐으면 그 둘)."/>
+                                <MenuItem Header="Git 저장소…" Click="ShowGit_Click"
+                                          ToolTip="선택한 폴더(없으면 현재 폴더) 아래의 Git 저장소를 찾아 상태·스테이지·커밋·브랜치·로그·pull/push를 다룹니다."/>
+                                <Separator/>
+                                <MenuItem Tag="global" Header="화면 캡쳐…" Click="ScreenCapture_Click"
+                                          ToolTip="Folderss 창을 잠시 숨기고 화면을 찍은 뒤, 드래그한 영역을 결과 창에 보여 줍니다. 결과는 클립보드에 복사되고 활성 폴더 패널에 저장할 수 있습니다."/>
+                                <MenuItem Tag="global" Header="파일 작업 진행 창…" Click="ShowFileJobs_Click"
+                                          ToolTip="복사·이동·삭제 대기열과 진행률(일시정지·취소)을 보입니다."/>
+                                <MenuItem Header="사용 중인 프로세스 확인…" Click="InspectLockedFile_Click"
+                                          ToolTip="선택한 파일(또는 현재 폴더)을 다른 프로세스가 사용 중인지 확인합니다."/>
+                            </MenuItem>
+                            <MenuItem Tag="group" Header="보기">
                                 <MenuItem x:Name="ToggleTreeViewMenuItem"
                                           Header="트리뷰"
                                           IsCheckable="True"
@@ -124,39 +154,22 @@
                                 <MenuItem Header="디스크 사용량 보기" Click="ShowDiskUsage_Click"/>
                                 <MenuItem Header="디스크 사용량 미니 패널" Click="ShowDiskUsageMini_Click"/>
                                 <Separator/>
-                                <MenuItem Header="크래시 정보…" Click="ShowCrashReports_Click"
-                                          ToolTip="크래시 로그·플러그인 로그·이벤트 뷰어(Folderss.exe 오류)·보존된 덤프를 모아 보고, 붙여넣기 좋게 복사합니다."/>
+                                <!-- 항목은 Themes/ 폴더의 테마로 코드에서 채운다 (BuildThemeMenu) -->
+                                <MenuItem Tag="global" x:Name="ThemeMenu" Header="테마"/>
                                 <MenuItem Header="기본 도킹 배치로 초기화" Click="ResetDockLayout_Click"/>
                             </MenuItem>
-                            <!-- 항목은 메뉴를 열 때 활성 패널의 선택으로 채운다 (FolderBrowser.FillPathCopyMenu) -->
-                            <MenuItem x:Name="CopyPathMenuItem" Header="경로 복사"
-                                      ToolTip="활성 패널에서 선택한 항목(없으면 현재 폴더)의 경로를 형식을 골라 텍스트로 복사합니다.">
-                                <MenuItem Header="(복사할 항목 없음)" IsEnabled="False"/>
-                            </MenuItem>
-                            <MenuItem Header="탐색기로 열기..." Click="OpenInExplorer_Click" Tag="global"
-                                      ToolTip="경로를 확인·수정한 뒤 [이동]으로 Windows 탐색기에서 엽니다. 입력란에는 활성 패널의 선택 항목(없으면 현재 폴더)이 미리 채워집니다. 폴더는 그 폴더로 이동하고, 파일은 들어 있는 폴더에서 선택합니다."/>
-                            <MenuItem Header="압축 풀기…" Click="ExtractArchive_Click"
-                                      ToolTip="선택한 zip 파일(zip 안이면 선택한 항목, 없으면 zip 전체)의 압축을 풉니다. 풀 위치·같은 이름 처리를 고릅니다."/>
-                            <MenuItem Header="zip으로 압축…" Click="CompressToZip_Click"
-                                      ToolTip="선택한 파일·폴더를 새 zip 파일로 묶습니다. 이름·위치·압축 수준을 고릅니다."/>
-                            <MenuItem Header="두 파일 비교…" Click="CompareFiles_Click"
-                                      ToolTip="현재 폴더 패널에서 선택한 파일 두 개를 비교합니다 (목록 위쪽 파일이 왼쪽). 저장소 밖 파일도 됩니다."/>
-                            <MenuItem Header="폴더 비교…" Click="CompareFolders_Click"
-                                      ToolTip="활성 패널과 반대편 패널의 현재 폴더를 비교 창에서 비교합니다 (활성 패널에서 폴더 두 개를 골랐으면 그 둘)."/>
-                            <MenuItem Header="Git 저장소…" Click="ShowGit_Click"
-                                      ToolTip="선택한 폴더(없으면 현재 폴더) 아래의 Git 저장소를 찾아 상태·스테이지·커밋·브랜치·로그·pull/push를 다룹니다."/>
                             <MenuItem Tag="global" x:Name="PluginsMenuItem" Header="플러그인" SubmenuOpened="PluginsMenu_SubmenuOpened">
                                 <MenuItem Header="(등록된 플러그인 없음)" IsEnabled="False"/>
                             </MenuItem>
-                            <!-- 항목은 Themes/ 폴더의 테마로 코드에서 채운다 (BuildThemeMenu) -->
-                            <MenuItem Tag="global" x:Name="ThemeMenu" Header="테마"/>
-                            <MenuItem Tag="global" Header="화면 캡쳐…" Click="ScreenCapture_Click"
-                                      ToolTip="Folderss 창을 잠시 숨기고 화면을 찍은 뒤, 드래그한 영역을 결과 창에 보여 줍니다. 결과는 클립보드에 복사되고 활성 폴더 패널에 저장할 수 있습니다."/>
                             <Separator/>
                             <MenuItem Tag="global" Header="설정" Click="Settings_Click"/>
-                            <Separator/>
-                            <MenuItem Tag="global" Header="Folderss 정보" Click="About_Click"/>
-                            <MenuItem Tag="global" Header="업데이트 확인" Click="CheckUpdate_Click"/>
+                            <MenuItem Tag="group" Header="도움말">
+                                <MenuItem Tag="global" Header="Folderss 정보" Click="About_Click"/>
+                                <MenuItem Tag="global" Header="업데이트 확인" Click="CheckUpdate_Click"/>
+                                <Separator/>
+                                <MenuItem Tag="global" Header="크래시 정보…" Click="ShowCrashReports_Click"
+                                          ToolTip="크래시 로그·플러그인 로그·이벤트 뷰어(Folderss.exe 오류)·보존된 덤프를 모아 보고, 붙여넣기 좋게 복사합니다."/>
+                            </MenuItem>
                             <MenuItem Tag="global" Header="종료" Click="Exit_Click"/>
                         </ContextMenu>
                     </Button.ContextMenu>

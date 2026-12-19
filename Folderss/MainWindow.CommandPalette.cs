@@ -192,7 +192,7 @@ namespace Folderss
             Pane("view.diskUsage", "보기", "디스크 사용량 보기", () => ShowDiskUsage_Click(this, null), null, "disk usage drive 드라이브 용량");
             Pane("view.diskUsageMini", "보기", "디스크 사용량 미니 패널", () => ShowDiskUsageMini_Click(this, null), null, "disk usage mini");
             Pane("view.resetLayout", "보기", "기본 도킹 배치로 초기화", () => ResetDockLayout_Click(this, null), null, "layout reset dock 레이아웃");
-            Pane("view.crashReports", "보기", "크래시 정보…", () => ShowCrashReports_Click(this, null), null, "crash log 오류 로그");
+            Global("view.crashReports", "도움말", "크래시 정보…", () => ShowCrashReports_Click(this, null), null, "crash log 오류 로그");
 
             // ── 퍼스펙티브 ──
             if (_perspectives.Count > 0)
