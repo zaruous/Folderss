@@ -137,6 +137,7 @@ Folderss/
 │   ├── CaptureSettingsService  — 화면 캡쳐 설정 저장 (capture-settings.xml: 기본 저장 폴더, 기본값 사진 폴더)
 │   ├── GeneralSettingsService  — 일반 설정 저장 (general-settings.xml: 프로그램 글꼴·기본 글자 크기)
 │   ├── AppFontManager          — 일반 설정 글꼴·글자 크기를 열린/새 창에 적용 (AppFontFamily 리소스 덮어쓰기)
+│   ├── DownloadableFonts       — GitHub 릴리스에서 받아 쓰는 글꼴(Folderss Sans): 받기·SHA-256 검사·설치(%LOCALAPPDATA%\Folderss\fonts)
 │   ├── NetworkSettingsService  — 네트워크 설정 저장 (network-settings.xml: 원격 이미지·http·인증서 오류 허용, 추가 신뢰 인증서)
 │   ├── RemoteContentPolicy     — 원격 이미지 허용 경로·localhost 판정·내부 인증서 체인 검증 (순수 로직)
 │   ├── CaptureAnnotation       — 캡쳐 편집 도형 값 (이동·핸들·선택 판정·자르기/크기 조절 변환)
@@ -287,7 +288,7 @@ tests/
   - 저장·복사는 페이지(흰 바탕 + 이미지 + 도형)를 한 장으로 합친 이미지. 열자마자 하는 자동 복사만 캡쳐 그대로. 편집 뒤 저장·복사 없이 닫으면 확인
 - `보기 > 디스크 사용량 보기`로 드라이브별 사용량을 가로바와 GB 단위(총량/사용량/여유 공간)로 표시, 즐겨찾기 위 미니 패널로 상시 확인 가능
 - Black, Light, Nord, Catppuccin, Solarized, Dracula, GitHub, Sakura, Sunset, Peach, Tokyo Night, One Dark, Monokai, Gruvbox 테마 실시간 전환 및 사용자 설정 저장
-- 설정 창의 `일반`에서 프로그램 글꼴(기본: 테마 글꼴)과 기본 글자 크기(8~32, 기본: 창마다 원래 크기) 변경. 저장하면 열린 창에 바로 적용되고 테마를 바꿔도 유지. 크기를 따로 정한 글자(제목·안내 문구 등)·메뉴·툴팁·뷰어 안 글자는 바뀌지 않음
+- 설정 창의 `일반`에서 프로그램 글꼴(기본: 테마 글꼴. 설치된 글꼴 외에 GitHub에서 내려받아 쓰는 `Folderss Sans` — 한글은 나눔고딕, 영문·숫자는 Inter 기반, 경로 `\`가 ₩로 보이지 않음, SIL OFL 1.1. 설정 > 일반의 `내려받기`로 받음)과 기본 글자 크기(8~32, 기본: 창마다 원래 크기) 변경. 저장하면 열린 창에 바로 적용되고 테마를 바꿔도 유지. 크기를 따로 정한 글자(제목·안내 문구 등)·메뉴·툴팁·뷰어 안 글자는 바뀌지 않음
 - 설정 창에서 단축키와 확장자별 뷰어 매핑 변경
 - 설정 창에서 사용자 지정 열기 프로그램 등록 및 확장자 마스크 관리
 - 설정 창에서 콘솔 디폴트 커맨드라인과 추가 실행 항목 관리

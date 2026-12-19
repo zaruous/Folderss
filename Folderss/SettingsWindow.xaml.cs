@@ -141,9 +141,6 @@ namespace Folderss
         private readonly PathCopySettings _workingPathCopy = PathCopySettingsService.Current.Clone();
         private readonly ObservableCollection<CertificateSummary> _networkCertificates = new ObservableCollection<CertificateSummary>();
 
-        private const int GitTabIndex = 5;
-        private const int DiffTabIndex = 6;
-
         private static readonly (GitBaseFolderMode Value, string Text)[] GitBaseFolderChoices =
         {
             (GitBaseFolderMode.SelectedFolderFirst, "선택한 폴더 우선 (없으면 현재 폴더)"),
@@ -355,7 +352,7 @@ namespace Folderss
         private bool GitSettingsError(string message, Control focus)
         {
             MessageBox.Show(this, message, "Git 설정 오류", MessageBoxButton.OK, MessageBoxImage.Warning);
-            TabNav.SelectedIndex = GitTabIndex;
+            SelectTab("Git");
             focus.Focus();
             (focus as TextBox)?.SelectAll();
             return false;
@@ -402,7 +399,7 @@ namespace Folderss
             {
                 MessageBox.Show(this, "외부 비교 도구 실행 파일이 없습니다. 경로를 지정하거나 사용 방식을 바꾸세요.", "비교 설정 오류",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
-                TabNav.SelectedIndex = DiffTabIndex;
+                SelectTab("Diff");
                 DiffToolPathBox.Focus();
                 DiffToolPathBox.SelectAll();
                 return false;

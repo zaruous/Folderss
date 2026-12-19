@@ -25,14 +25,23 @@ namespace Folderss.Services
         private static readonly ConditionalWeakTable<Window, Applied> _applied = new ConditionalWeakTable<Window, Applied>();
         private static GeneralSettings _settings = new GeneralSettings();
         private static bool _hooked;
+        private static bool _familyActive;
 
         public static void Apply(GeneralSettings settings)
         {
             _settings = (settings ?? new GeneralSettings()).Clone();
             var resources = Application.Current.Resources;
 
+            // 내려받는 글꼴(DownloadableFonts)이면 받은 파일에서, 아니면 설치된 글꼴 이름으로.
+            // 내려받는 글꼴인데 아직 받지 않았으면(파일을 지운 경우 포함) 테마 글꼴로 둔다 — 설정값은 그대로라 받은 뒤 다시 적용된다.
+            FontFamily family = null;
             if (_settings.FontFamily != null)
-                resources[FontFamilyKey] = new FontFamily(_settings.FontFamily);
+                family = DownloadableFonts.Find(_settings.FontFamily) != null
+                    ? DownloadableFonts.TryCreate(_settings.FontFamily)
+                    : new FontFamily(_settings.FontFamily);
+            _familyActive = family != null;
+            if (family != null)
+                resources[FontFamilyKey] = family;
             else
                 resources.Remove(FontFamilyKey);
 
@@ -55,7 +64,7 @@ namespace Folderss.Services
         private static void ApplyTo(Window window)
         {
             var applied = _applied.GetOrCreateValue(window);
-            applied.Family = ApplyProperty(window, Window.FontFamilyProperty, FontFamilyKey, _settings.FontFamily != null, applied.Family);
+            applied.Family = ApplyProperty(window, Window.FontFamilyProperty, FontFamilyKey, _familyActive, applied.Family);
             applied.Size = ApplyProperty(window, Window.FontSizeProperty, FontSizeKey, _settings.FontSize.HasValue, applied.Size);
         }
 

@@ -186,6 +186,21 @@
                         <TextBlock FontSize="11" Margin="0,3,0,0" Foreground="{DynamicResource SecondaryText}"
                                    Text="(테마 기본)을 고르면 테마에 정해진 글꼴을 씁니다."/>
 
+                        <!-- 내려받는 글꼴(DownloadableFonts): 설치 파일에 넣지 않고 GitHub 릴리스에서 받아 %LOCALAPPDATA%\Folderss\fonts에 둔다 -->
+                        <Border Margin="0,10,0,0" Padding="10,8" BorderThickness="1" HorizontalAlignment="Left" MaxWidth="560"
+                                BorderBrush="{DynamicResource BorderBrush}">
+                            <DockPanel>
+                                <Button x:Name="FontDownloadButton" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,0,0,0"
+                                        Padding="10,4" Content="내려받기" Click="FontDownload_Click"/>
+                                <StackPanel>
+                                    <TextBlock x:Name="FontDownloadTitle" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="FontDownloadDescription" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource SecondaryText}"/>
+                                    <TextBlock x:Name="FontDownloadStatus" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
                         <TextBlock Text="기본 글자 크기" FontWeight="SemiBold" Margin="0,16,0,0"/>
                         <ComboBox x:Name="GeneralFontSizeCombo" Margin="0,6,0,0" Width="120" HorizontalAlignment="Left"
                                   IsEditable="True"

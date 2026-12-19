@@ -255,6 +255,20 @@
                             </ToggleButton.Template>
                         </ToggleButton>
 
+                        <!-- IsEditable 콤보의 입력칸. 이 이름이 없으면 WPF가 입력 글자를 그릴 곳이 없어 선택한 값도 빈칸으로 보인다
+                             (편집 가능 콤보는 SelectionBoxItem을 채우지 않는다). 오른쪽 30px 화살표 영역은 비워 둔다. -->
+                        <TextBox x:Name="PART_EditableTextBox"
+                                 Style="{x:Null}"
+                                 Visibility="Collapsed"
+                                 Margin="1,1,31,1"
+                                 Padding="5,0"
+                                 VerticalContentAlignment="Center"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Foreground="{TemplateBinding Foreground}"
+                                 CaretBrush="{DynamicResource PrimaryText}"
+                                 IsReadOnly="{Binding IsReadOnly, RelativeSource={RelativeSource TemplatedParent}}"/>
+
                         <Popup x:Name="PART_Popup"
                                Placement="Bottom"
                                AllowsTransparency="True"
@@ -280,6 +294,9 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="HasItems" Value="False">
                             <Setter TargetName="DropDownBorder" Property="MinHeight" Value="30"/>
+                        </Trigger>
+                        <Trigger Property="IsEditable" Value="True">
+                            <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
