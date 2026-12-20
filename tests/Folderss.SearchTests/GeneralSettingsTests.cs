@@ -51,6 +51,28 @@ namespace Folderss.SearchTests
         }
 
         [Fact]
+        public void CheckUpdateOnStartup_DefaultsOn()
+        {
+            Assert.True(new GeneralSettings().CheckUpdateOnStartup);
+            Assert.True(GeneralSettingsService.Load(Path.Combine(_dir, "none.xml")).CheckUpdateOnStartup);
+
+            // 이 설정이 생기기 전에 저장한 파일(속성 없음)도 켜짐
+            var path = Path.Combine(_dir, "general-settings.xml");
+            File.WriteAllText(path, "<general fontSize=\"14\"/>");
+            Assert.True(GeneralSettingsService.Load(path).CheckUpdateOnStartup);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CheckUpdateOnStartup_RoundTrip(bool value)
+        {
+            var path = Path.Combine(_dir, "general-settings.xml");
+            GeneralSettingsService.Save(new GeneralSettings { CheckUpdateOnStartup = value }, path);
+            Assert.Equal(value, GeneralSettingsService.Load(path).CheckUpdateOnStartup);
+        }
+
+        [Fact]
         public void Load_OutOfRangeSize_FallsBackToDefault()
         {
             var path = Path.Combine(_dir, "general-settings.xml");

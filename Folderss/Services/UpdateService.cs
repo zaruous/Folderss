@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -25,15 +26,22 @@ namespace Folderss.Services
             }
         }
 
-        public static async Task<UpdateInfo> CheckAsync()
+        /// <summary>수동 확인(⋯ 메뉴)의 기본 대기 시간.</summary>
+        public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+
+        /// <summary>
+        /// GitHub 최신 릴리스가 지금 버전보다 새로우면 정보를 돌려준다. 새 버전이 없거나, 연결할 수 없거나,
+        /// <paramref name="timeout"/> 안에 응답이 없으면 null(예외를 던지지 않는다).
+        /// </summary>
+        public static async Task<UpdateInfo> CheckAsync(TimeSpan? timeout = null)
         {
             try
             {
                 string json;
-                using (var client = new WebClient())
+                using (var client = new HttpClient { Timeout = timeout ?? DefaultTimeout })
                 {
-                    client.Headers.Add("User-Agent", "Folderss-UpdateCheck");
-                    json = await client.DownloadStringTaskAsync(ApiUrl);
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("Folderss-UpdateCheck");
+                    json = await client.GetStringAsync(ApiUrl).ConfigureAwait(false);
                 }
 
                 var tagMatch = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");

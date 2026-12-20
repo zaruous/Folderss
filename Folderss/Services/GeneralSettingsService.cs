@@ -5,7 +5,7 @@ using System.Xml;
 
 namespace Folderss.Services
 {
-    /// <summary>설정 창 "일반" 탭: 프로그램 전체 글꼴과 기본 글자 크기. 비워 두면(null) 지금까지와 같은 기본값을 쓴다.</summary>
+    /// <summary>설정 창 "일반" 탭: 프로그램 전체 글꼴과 기본 글자 크기(비워 두면(null) 지금까지와 같은 기본값), 시작 시 업데이트 확인.</summary>
     public sealed class GeneralSettings
     {
         public const double MinFontSize = 8;
@@ -16,6 +16,9 @@ namespace Folderss.Services
 
         /// <summary>기본 글자 크기(pt가 아닌 WPF 단위). null이면 창마다 원래 크기.</summary>
         public double? FontSize { get; set; }
+
+        /// <summary>프로그램을 시작할 때 새 버전을 확인해 알린다. 기본 켜짐(파일에는 끈 경우만 남긴다).</summary>
+        public bool CheckUpdateOnStartup { get; set; } = true;
 
         public GeneralSettings Clone() => (GeneralSettings)MemberwiseClone();
     }
@@ -52,6 +55,8 @@ namespace Folderss.Services
                 settings.FontFamily = family.Length == 0 ? null : family;
                 if (TryParseFontSize(root.GetAttribute("fontSize"), out var size))
                     settings.FontSize = size;
+                // 값이 없거나 알 수 없으면 켜짐(기본).
+                settings.CheckUpdateOnStartup = !string.Equals(root.GetAttribute("checkUpdateOnStartup").Trim(), "false", StringComparison.OrdinalIgnoreCase);
             }
             catch (Exception ex)
             {
@@ -79,6 +84,8 @@ namespace Folderss.Services
                 root.SetAttribute("fontFamily", settings.FontFamily.Trim());
             if (settings.FontSize.HasValue)
                 root.SetAttribute("fontSize", settings.FontSize.Value.ToString(CultureInfo.InvariantCulture));
+            if (!settings.CheckUpdateOnStartup)
+                root.SetAttribute("checkUpdateOnStartup", "false");
             doc.AppendChild(root);
             SettingsFile.Write(path, doc.Save);
         }

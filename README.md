@@ -136,7 +136,7 @@ Folderss/
 │   ├── ClipboardService        — 클립보드 읽기·쓰기 (다른 프로그램이 점유 중이면 알리고 실패 반환)
 │   ├── ScreenCaptureService    — 화면 캡쳐 순수 계산 (선택 영역 → 픽셀 사각형, 저장 파일 이름, 확장자 → 형식)
 │   ├── CaptureSettingsService  — 화면 캡쳐 설정 저장 (capture-settings.xml: 기본 저장 폴더, 기본값 사진 폴더)
-│   ├── GeneralSettingsService  — 일반 설정 저장 (general-settings.xml: 프로그램 글꼴·기본 글자 크기)
+│   ├── GeneralSettingsService  — 일반 설정 저장 (general-settings.xml: 프로그램 글꼴·기본 글자 크기·시작 시 업데이트 확인)
 │   ├── AppFontManager          — 일반 설정 글꼴·글자 크기를 열린/새 창에 적용 (AppFontFamily 리소스 덮어쓰기)
 │   ├── DownloadableFonts       — GitHub 릴리스에서 받아 쓰는 글꼴(Folderss Sans): 받기·SHA-256 검사·설치(%LOCALAPPDATA%\Folderss\fonts)
 │   ├── NetworkSettingsService  — 네트워크 설정 저장 (network-settings.xml: 원격 이미지·http·인증서 오류 허용, 추가 신뢰 인증서)
@@ -297,7 +297,7 @@ tests/
 - 설정 창의 `캡쳐`에서 화면 캡쳐 기본 저장 폴더 변경 (기본: 사진 폴더)
 - 설정 창의 `경로 복사`에서 `Ctrl+Shift+C` 경로 복사 형식(기본: 전체 경로)과 경로 구분자(기본: `\`) 변경, 예시로 결과 미리 보기
 - 설정 창의 `네트워크`에서 마크다운 원격 이미지 표시(기본: https 허용), http 이미지 허용, 인증서 오류 사이트 허용(기본 꺼짐), 추가로 신뢰할 사내 인증서(.cer/.crt/.pem) 관리(플러그인 `GitHub에서 설치…`에도 적용 — 단 인증서 오류 허용은 플러그인 설치에 적용하지 않음). localhost 같은 이 PC 안의 주소는 항상 허용
-- GitHub 최신 릴리스 기반 업데이트 확인 및 안전한 설치 파일 적용
+- GitHub 최신 릴리스 기반 업데이트 확인 및 안전한 설치 파일 적용. 프로그램을 시작할 때 백그라운드로 한 번 확인해 새 버전이 있으면 트레이 알림을 띄웁니다(알림을 누르면 설치 질문, ⋯ 메뉴 `업데이트 확인`에도 새 버전 표시). 연결할 수 없거나 5초 안에 응답이 없으면 조용히 건너뜁니다. 설정 창 `일반` 탭의 `시작할 때 새 버전 확인`으로 끌 수 있습니다(기본 켜짐).
 
 ## 내장 뷰어
 

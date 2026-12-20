@@ -41,6 +41,8 @@ namespace Folderss
                 ? _workingGeneral.FontSize.Value.ToString(CultureInfo.InvariantCulture)
                 : DefaultFontSizeText;
 
+            GeneralCheckUpdateOnStartup.IsChecked = _workingGeneral.CheckUpdateOnStartup;
+
             UpdateFontDownloadPanel(null);
             Closed += (s, e) => _fontDownload?.Cancel();   // 받는 중에 창을 닫으면 그만 받는다
             UpdateGeneralFontPreview();
@@ -217,6 +219,7 @@ namespace Folderss
 
             _workingGeneral.FontFamily = installed;
             _workingGeneral.FontSize = size;
+            _workingGeneral.CheckUpdateOnStartup = GeneralCheckUpdateOnStartup.IsChecked == true;
             return true;
         }
     }

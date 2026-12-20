@@ -140,7 +140,7 @@ Folderss/
 │   ├── ClipboardService.cs         — 클립보드 읽기·쓰기. 다른 프로그램이 점유 중(CLIPBRD_E_CANT_OPEN)이면 경고 후 false (앱 종료 방지)
 │   ├── CaptureAnnotation.cs        — 캡쳐 편집 도형·캡쳐 이미지 자리 하나(불변 값): 이동·자르기/크기 조절 변환(굵기·글자는 기하 평균 배율), 정리, 선택 판정(상자형은 테두리 상자 안, 화살표는 선 거리), 핸들 목록·판정·끌기(이미지 모서리는 비율 유지), 맨 위 도형 찾기 (순수 로직)
 │   ├── ScreenCaptureService.cs     — 화면 캡쳐 순수 계산: 오버레이 좌표 → 이미지 픽셀 사각형(비율 변환), 빠른 저장 파일 이름, 확장자 → 저장 형식, 화살표 머리 좌표, 크기 조절 비율 유지 (순수 로직)
-│   ├── GeneralSettingsService.cs   — 일반 설정(글꼴 이름·기본 글자 크기, null이면 기본값) general-settings.xml 저장·읽기 (순수 로직, 단위 테스트)
+│   ├── GeneralSettingsService.cs   — 일반 설정(글꼴 이름·기본 글자 크기, null이면 기본값 / `CheckUpdateOnStartup` 기본 켜짐, 끈 경우만 `checkUpdateOnStartup="false"`로 저장) general-settings.xml 저장·읽기 (순수 로직, 단위 테스트)
 │   ├── AppFontManager.cs           — 일반 설정 적용: Application.Resources["AppFontFamily"]로 테마 글꼴을 가리고, 자기 글꼴/크기를 지정하지 않은 창(Window Loaded 클래스 핸들러)에 AppFontFamily·AppFontSize 리소스 참조를 건다
 │   ├── DownloadableFonts.cs        — GitHub 릴리스에서 받아 쓰는 글꼴 목록(주소·SHA-256 고정). PluginGitHubSource로 받고 zip 구성 검사 후 %LOCALAPPDATA%\Folderss\fonts\<이름>-<버전>에 풀어 파일에서 FontFamily를 만든다(OS 설치 없음)
 │   ├── ThemeFileValidator.cs       — 실행 폴더 Themes\ XAML 검사(허용 요소·태그 확장만, 순수 로직)
@@ -529,6 +529,8 @@ Folderss/
 - 현재 실행 중인 프로세스 경로는 `Assembly.Location`이 아니라 실제 프로세스 실행 파일 경로를 사용해야 한다.
 - zip 업데이트는 앱 종료 후 설치 디렉터리 전체를 교체하고 다시 실행한다.
 - 설치형 자산은 현재 폴더를 덮어쓰지 않고 앱 종료 후 설치 프로그램 자체를 실행한다.
+- `CheckAsync(timeout)`은 `HttpClient`로 조회하고, 연결 실패·시간 초과·새 버전 없음은 모두 null(예외 없음). 수동 확인은 30초, 시작 시 확인은 5초.
+- 시작 시 확인(`GeneralSettings.CheckUpdateOnStartup`이 켜져 있을 때만): `Window_Loaded` 끝에서 `CheckUpdateOnStartup`(async void, 화면을 막지 않음). 새 버전이면 트레이 알림 풍선(`_balloonUpdate`, 누르면 `PromptUpdateAsync`)과 ⋯ 메뉴 `CheckUpdateMenuItem` 머리글에 버전 표시. 트레이 안내 풍선은 `_balloonUpdate`를 비워 업데이트 질문과 섞이지 않게 한다.
 
 ### ConsoleSettingsService
 - 콘솔 설정을 `%LOCALAPPDATA%\Folderss\console-settings.xml`에 저장

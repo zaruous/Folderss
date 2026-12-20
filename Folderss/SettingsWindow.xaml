@@ -214,6 +214,13 @@
                             <TextBlock x:Name="GeneralFontPreview" TextWrapping="Wrap"
                                        Text="가나다라 ABCabc 0123 — 다람쥐 헌 쳇바퀴에 타고파"/>
                         </Border>
+
+                        <!-- 시작 시 업데이트 확인 (GeneralSettings.CheckUpdateOnStartup, MainWindow.CheckUpdateOnStartup) -->
+                        <TextBlock Text="업데이트" FontWeight="SemiBold" Margin="0,20,0,0"/>
+                        <CheckBox x:Name="GeneralCheckUpdateOnStartup" Margin="0,6,0,0"
+                                  Content="시작할 때 새 버전 확인"/>
+                        <TextBlock FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}"
+                                   Text="새 버전이 있으면 트레이 알림을 띄웁니다. 연결할 수 없거나 5초 안에 응답이 없으면 건너뜁니다. 꺼도 ⋯ 메뉴의 [업데이트 확인]으로 직접 확인할 수 있습니다. 다음 시작부터 적용됩니다."/>
                     </StackPanel>
                 </ScrollViewer>
 

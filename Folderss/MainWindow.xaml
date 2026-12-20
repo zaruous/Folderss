@@ -165,7 +165,7 @@
                             <MenuItem Tag="global" Header="설정" Click="Settings_Click"/>
                             <MenuItem Tag="group" Header="도움말">
                                 <MenuItem Tag="global" Header="Folderss 정보" Click="About_Click"/>
-                                <MenuItem Tag="global" Header="업데이트 확인" Click="CheckUpdate_Click"/>
+                                <MenuItem x:Name="CheckUpdateMenuItem" Tag="global" Header="업데이트 확인" Click="CheckUpdate_Click"/>
                                 <Separator/>
                                 <MenuItem Tag="global" Header="크래시 정보…" Click="ShowCrashReports_Click"
                                           ToolTip="크래시 로그·플러그인 로그·이벤트 뷰어(Folderss.exe 오류)·보존된 덤프를 모아 보고, 붙여넣기 좋게 복사합니다."/>

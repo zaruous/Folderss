@@ -171,6 +171,7 @@ namespace Folderss
 
             UpdateMaximizeButton();
             InitTrayIcon();
+            CheckUpdateOnStartup();
         }
 
         private void InitTrayIcon()
@@ -195,6 +196,7 @@ namespace Folderss
             menu.Items.Add("종료", null, (s, e) => Dispatcher.Invoke(ExitApp));
             _trayIcon.ContextMenuStrip = menu;
             _trayIcon.DoubleClick += (s, e) => Dispatcher.Invoke(ShowFromTray);
+            _trayIcon.BalloonTipClicked += TrayIcon_BalloonTipClicked;
             _trayIcon.Visible = true;
         }
 
@@ -1220,6 +1222,7 @@ namespace Folderss
                 if (!_shownTrayBalloon)
                 {
                     _shownTrayBalloon = true;
+                    _balloonUpdate = null; // 이 풍선을 눌러도 업데이트 질문이 뜨지 않게
                     _trayIcon?.ShowBalloonTip(
                         3000,
                         "Folderss",
@@ -2491,6 +2494,61 @@ namespace Folderss
                 return;
             }
 
+            await PromptUpdateAsync(info);
+        }
+
+        /// <summary>시작할 때 업데이트 확인에 기다리는 최대 시간. 넘으면 조용히 건너뛴다.</summary>
+        private static readonly TimeSpan StartupUpdateTimeout = TimeSpan.FromSeconds(5);
+
+        /// <summary>시작 시 알린 새 버전. 알림 풍선을 누르면 설치를 묻는다(트레이 안내 풍선과 구분).</summary>
+        private Services.UpdateService.UpdateInfo _balloonUpdate;
+
+        /// <summary>
+        /// 프로그램을 처음 띄울 때 한 번, 화면을 막지 않고 새 버전을 확인한다. 연결할 수 없거나 5초 안에 응답이 없으면 아무것도 하지 않는다.
+        /// 새 버전이 있으면 트레이 알림 풍선을 띄우고(누르면 설치 질문), ⋯ 메뉴 "업데이트 확인" 항목에도 새 버전을 표시한다.
+        /// </summary>
+        private async void CheckUpdateOnStartup()
+        {
+            if (!Services.GeneralSettingsService.Current.CheckUpdateOnStartup)
+                return;   // 설정 창 일반 탭에서 끔
+            Services.UpdateService.UpdateInfo info;
+            try
+            {
+                info = await Services.UpdateService.CheckAsync(StartupUpdateTimeout);
+            }
+            catch
+            {
+                return;
+            }
+            if (info == null || !IsLoaded)
+                return;
+
+            CheckUpdateMenuItem.Header = string.Format("업데이트 확인 — 새 버전 {0}", info.TagName);
+            if (_trayIcon == null)
+                return;
+            _balloonUpdate = info;
+            _trayIcon.ShowBalloonTip(
+                10000,
+                "Folderss 업데이트",
+                string.Format("새 버전 {0}이(가) 있습니다. 여기를 눌러 설치할 수 있습니다.", info.TagName),
+                Forms.ToolTipIcon.Info);
+        }
+
+        private void TrayIcon_BalloonTipClicked(object sender, EventArgs e)
+        {
+            var info = _balloonUpdate;
+            _balloonUpdate = null;
+            if (info == null)
+                return;
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                ShowFromTray();
+                await PromptUpdateAsync(info);
+            }));
+        }
+
+        private async Task PromptUpdateAsync(Services.UpdateService.UpdateInfo info)
+        {
             if (info.DownloadUrl == null)
             {
                 // 인스톨러 asset 없음 → 브라우저로 릴리즈 페이지 열기
