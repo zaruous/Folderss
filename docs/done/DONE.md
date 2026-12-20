@@ -9,6 +9,12 @@ v1.6.0 작업 시점에 각 항목의 커밋을 `git tag --contains`로 대조�
 
 ---
 
+## v1.9.9 (2026-12-20)
+
+### 외부 변경 확인창: 앱이 백그라운드·트레이면 활성화 때 묻기
+
+- 텍스트·Monaco·Markdown·블록 편집기의 "파일이 외부에서 변경되었습니다" 확인창을 Folderss가 트레이에 숨었거나 포커스가 없으면 띄우지 않고, 앱이 다시 활성화될 때 최신 내용으로 한 번 묻는다(`Services/AppForeground`). Monaco 확인창에 owner 창 지정. `docs/items/external-change-prompt-defer.md`
+
 ## v1.9.8 (2026-12-10)
 
 ### 명령 팔레트: 접두사 필터 (#94)

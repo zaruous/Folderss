@@ -130,6 +130,7 @@ Folderss/
 │   ├── PluginAppSettings       — 플러그인에 주는 본체 설정 읽기 전용 키 목록
 │   ├── PluginSessionRecord     — 플러그인 비정상 종료 감지 기록(plugin-sessions)·로그
 │   ├── SettingsFile            — 설정 파일 원자적 쓰기 헬퍼 (임시 파일 후 교체)
+│   ├── AppForeground           — 앱이 백그라운드·트레이일 때 확인창을 활성화까지 미루기
 │   ├── CrashLog                — 본체 크래시 로그 (처리되지 않은 예외의 전체 스택을 crash-log.txt에)
 │   ├── RuntimeWatch            — 실행 중 .NET 런타임 교체 감지 (재시작 안내)
 │   ├── ClipboardService        — 클립보드 읽기·쓰기 (다른 프로그램이 점유 중이면 알리고 실패 반환)
@@ -185,7 +186,7 @@ tests/
 
 - **`FolderBrowser` 재사용**: 좌·우 기본 패널과 추가 패널 모두 동일한 컨트롤 인스턴스를 사용합니다.
 - **내장 뷰어 시스템**: `IFileViewer` 인터페이스와 `ViewerHost`를 통해 Markdown, Monaco, Text 뷰어를 AvalonDock 문서 탭으로 엽니다. 같은 파일을 다시 열면 새 탭을 만들지 않고 기존 탭으로 이동합니다.
-- **뷰어 외부 변경 감지**: Markdown·Monaco 뷰어는 `FileSystemWatcher`로 열린 파일의 외부 변경을 감지해 다시 읽습니다. 비활성 탭은 변경만 기록하고 탭이 활성화될 때 한 번만 반영합니다.
+- **뷰어 외부 변경 감지**: Markdown·Monaco 뷰어는 `FileSystemWatcher`로 열린 파일의 외부 변경을 감지해 다시 읽습니다. 비활성 탭은 변경만 기록하고 탭이 활성화될 때 한 번만 반영합니다. Folderss가 트레이에 숨었거나 다른 프로그램에 포커스가 있으면 "다시 읽을까요?" 확인창을 띄우지 않고, Folderss가 다시 활성화될 때 최신 내용으로 한 번 묻습니다(텍스트·Monaco·Markdown·블록 편집기 공통).
 - **사용자 지정 Open With**: 파일·폴더 확장자 마스크에 맞는 외부 프로그램을 메인 메뉴와 Windows 컨텍스트 메뉴 상단에 노출합니다.
 - **비동기 미리보기**: 파일 미리보기는 `Task.Run`으로 백그라운드에서 읽고, 요청 ID 비교로 레이스 컨디션을 방지합니다.
 - **이동 이력**: 뒤로·앞으로 이동 이력을 패널별 스택으로 관리하며 최대 10개까지 유지합니다.

@@ -857,6 +857,7 @@ namespace Folderss.Viewers
         private void StopFileWatcher()
         {
             _fileReloadTimer.Stop();
+            AppForeground.Cancel(this);
             if (_fileWatcher == null)
                 return;
 
@@ -923,6 +924,18 @@ namespace Folderss.Viewers
                 if (string.Equals(content, _lastPromptedContent, StringComparison.Ordinal))
                 {
                     _pendingExternalReload = false;
+                    return;
+                }
+
+                // 트레이로 숨었거나 다른 프로그램을 쓰는 중이면 앱이 다시 활성화될 때 묻는다.
+                if (!AppForeground.IsUserPresent(this))
+                {
+                    _pendingExternalReload = true;
+                    AppForeground.Defer(this, () =>
+                    {
+                        if (!_disposed && _isActive && _pendingExternalReload)
+                            ScheduleExternalReload();
+                    });
                     return;
                 }
 

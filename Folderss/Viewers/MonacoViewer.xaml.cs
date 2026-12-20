@@ -323,6 +323,7 @@ namespace Folderss.Viewers
         private void StopFileWatcher()
         {
             _fileReloadTimer.Stop();
+            AppForeground.Cancel(this);
             if (_fileWatcher == null)
                 return;
 
@@ -368,6 +369,20 @@ namespace Folderss.Viewers
                 if (string.Equals(content, _lastLoadedContent, StringComparison.Ordinal))
                     return;
 
+                // 트레이로 숨었거나 다른 프로그램을 쓰는 중이면 앱이 다시 활성화될 때 묻는다.
+                if (!AppForeground.IsUserPresent(this))
+                {
+                    AppForeground.Defer(this, () =>
+                    {
+                        if (!_disposed && _fileWatcher != null)
+                        {
+                            _fileReloadTimer.Stop();
+                            _fileReloadTimer.Start();
+                        }
+                    });
+                    return;
+                }
+
                 var message = _modified
                     ? "파일이 외부에서 변경되었습니다. 다시 읽으면 편집 중인 내용이 사라집니다.\n\n다시 읽으시겠습니까?"
                     : "파일이 외부에서 변경되었습니다. 다시 읽으시겠습니까?";
@@ -375,12 +390,13 @@ namespace Folderss.Viewers
                 _reloadPromptOpen = true;
                 try
                 {
-                    answer = MessageBox.Show(
-                        message,
-                        Path.GetFileName(_filePath),
-                        MessageBoxButton.YesNo,
-                        MessageBoxImage.Question,
-                        MessageBoxResult.Yes);
+                    // owner 없이 띄우면 확인창이 다른 창 뒤에 숨을 수 있다(Markdown 뷰어와 같은 처리).
+                    var owner = Window.GetWindow(this);
+                    answer = owner != null
+                        ? MessageBox.Show(owner, message, Path.GetFileName(_filePath),
+                            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes)
+                        : MessageBox.Show(message, Path.GetFileName(_filePath),
+                            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
                 }
                 finally
                 {

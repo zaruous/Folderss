@@ -84,6 +84,7 @@ namespace Folderss.Viewers
         {
             _fileReloadTimer?.Stop();
             _pendingExternalReload = false;
+            AppForeground.Cancel(this);
             if (_fileWatcher == null)
                 return;
             _fileWatcher.EnableRaisingEvents = false;
@@ -166,6 +167,17 @@ namespace Folderss.Viewers
             }
             if (text == _promptedText && sidecar == _promptedSidecar)
                 return;
+            // 트레이로 숨었거나 다른 프로그램을 쓰는 중이면 앱이 다시 활성화될 때 묻는다.
+            if (!AppForeground.IsUserPresent(this))
+            {
+                _pendingExternalReload = true;
+                AppForeground.Defer(this, () =>
+                {
+                    if (!_disposed && _isActive && _pendingExternalReload)
+                        ScheduleExternalReload();
+                });
+                return;
+            }
 
             // Markdown 뷰어와 같이 외부 변경은 항상 묻는다. 미저장 변경이 있으면 경고·기본 '아니요', 없으면 기본 '예'.
             {

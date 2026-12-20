@@ -133,6 +133,7 @@ Folderss/
 │   ├── PluginAppSettings.cs        — 플러그인에 주는 본체 설정 읽기 전용 키 목록 (명시 매핑, 순수 로직)
 │   ├── PluginSessionRecord.cs      — PluginSessionLog: plugin-sessions\<pid>.json 기록·주인 없는 기록 수거·plugin-log.txt (순수 로직)
 │   ├── SettingsFile.cs             — 설정 파일 원자적 쓰기 헬퍼 (임시 파일 → File.Move 교체, 실패는 예외)
+│   ├── AppForeground.cs            — 사용자가 앱을 보고 있는지(`IsUserPresent`: 활성 창 있음·기준 창 보임·최소화 아님), 아니면 앱 활성화 때까지 미루기(`Defer`/`Cancel`). 뷰어 4종의 외부 변경 확인창이 사용
 │   ├── CrashLog.cs                 — 본체 크래시 로그 crash-log.txt: AppDomain 종료 훅·처리 안 된 UI 예외·관찰 안 된 Task 예외의 전체 스택(5MB 넘으면 .old로 교체)
 │   ├── RuntimeWatch.cs             — 실행 중 공용 .NET 런타임 파일이 업데이트로 지워졌는지 판단(감시 파일·사라진 파일·버전, 순수 로직). 타이머·재시작 안내는 MainWindow.RuntimeWatch.cs
 │   ├── CrashReportParser.cs        — crash-log.txt·plugin-log.txt를 항목(시각·출처·요약·전체)으로 나누기, 최신순 정렬, 복사 글자 만들기 (순수 로직)

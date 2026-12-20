@@ -75,6 +75,7 @@ namespace Folderss.Viewers
         {
             _fileReloadTimer?.Stop();
             _pendingExternalReload = false;
+            AppForeground.Cancel(this);
             if (_fileWatcher == null)
                 return;
             _fileWatcher.EnableRaisingEvents = false;
@@ -139,6 +140,8 @@ namespace Folderss.Viewers
             }
             if (_promptedHash != null && hash.SequenceEqual(_promptedHash))
                 return;
+            if (DeferPromptUntilForeground())
+                return;
 
             MessageBoxResult answer;
             _reloadPromptOpen = true;
@@ -167,6 +170,23 @@ namespace Folderss.Viewers
             // 확인창이 떠 있는 동안 또 바뀌었을 수 있으므로 지금 내용을 다시 읽는다. 지정해 연 인코딩은 유지한다.
             _externalNote = "외부 변경 반영 " + DateTime.Now.ToString("HH:mm:ss");
             await LoadAsync(_forcedEncoding, true);
+        }
+
+        /// <summary>
+        /// 트레이로 숨었거나 다른 프로그램을 쓰는 중이면 확인창을 띄우지 않고 앱이 다시 활성화될 때 묻는다.
+        /// 그사이 파일이 더 바뀌어도 활성화 때 한 번만 묻는다.
+        /// </summary>
+        private bool DeferPromptUntilForeground()
+        {
+            if (AppForeground.IsUserPresent(this))
+                return false;
+            _pendingExternalReload = true;
+            AppForeground.Defer(this, () =>
+            {
+                if (!_disposed && _isActive && _pendingExternalReload)
+                    ScheduleExternalReload();
+            });
+            return true;
         }
     }
 }
