@@ -495,8 +495,9 @@ GitHub에서 설치한 플러그인은 목록에서 선택하고 `업데이트`�
   ```
 - 진입점 형식은 `Folderss.PluginContract`의 `IFolderssPlugin`(`Initialize`, `CreateView`)을 구현합니다.
   `Initialize`로 받는 `IPluginManager`가 폴더 패널 생성(`CreateFolderPanel`), 플러그인 설정(`GetSetting`/`SetSetting`),
-  본체 설정 읽기 전용 복사본(`GetAppSettings` — 테마·Git·비교·콘솔 설정, 다른 플러그인 설정은 제외),
-  데이터 폴더, 설정 창 탭 추가(`AddSettingsPage`)를 제공합니다. 예제는 `samples/HelloPlugin`을 참고하세요.
+  본체 설정 읽기 전용 복사본(`GetAppSettings` — 테마·Git·비교·콘솔 설정, 계약 1.1부터 본체·계약 버전, 적용된 글꼴·기본 글자 크기, 어두운 테마 여부. 다른 플러그인 설정은 제외),
+  데이터 폴더, 설정 창 탭 추가(`AddSettingsPage`)를 제공합니다. 계약 1.1의 `IHostSettingsEvents`로 테마 변경·설정 저장 알림을 받을 수 있고,
+  플러그인 화면은 리소스 키 `AppFontFamily`·`AppBaseFontSize`에 연결하면 설정 창 `일반` 탭의 글꼴·크기를 따라갑니다(`docs/plugin-development.md` 9절). 예제는 `samples/HelloPlugin`을 참고하세요.
 - 메뉴 이름과 설정 창 안내 탭은 `plugin.json`만 읽어 만듭니다. 플러그인 DLL은 사용자가 `⋯ 메뉴 > 플러그인`에서 실행할 때만 로드됩니다.
   플러그인이 등록한 설정 탭은 한 번 실행한 뒤 설정 창을 열면 보이고(`hasSettings: true`면 그 전에는 안내 탭), 설정 창 `저장` 버튼에서 함께 저장됩니다.
 - 플러그인 로드·초기화·화면 생성 실패와 플러그인 코드에서 난 UI 스레드 예외는 메시지로 알리고 Folderss는 계속 실행됩니다.

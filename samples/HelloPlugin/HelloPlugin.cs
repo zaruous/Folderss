@@ -22,10 +22,11 @@ namespace HelloPlugin
             var header = new TextBlock { Margin = new Thickness(8), Text = panel.CurrentPath };
             panel.PathChanged += (sender, args) => header.Text = panel.CurrentPath;
 
-            // 본체 설정(읽기 전용) 예
-            string theme;
-            _manager.GetAppSettings().TryGetValue("theme", out theme);
-            var info = new TextBlock { Margin = new Thickness(8, 0, 8, 8), Text = "본체 테마: " + theme };
+            // 본체 설정(읽기 전용) 예. 글꼴·크기는 화면에서는 리소스(AppFontFamily·AppBaseFontSize)에 연결하는 것이 원칙이고,
+            // 값이 필요한 곳(HTML·엑셀 내보내기 등)만 GetAppSettings로 읽는다. 키가 없으면 구버전 본체(계약 1.0)다.
+            var info = new TextBlock { Margin = new Thickness(8, 0, 8, 8) };
+            info.Text = DescribeHost();
+            WatchAppSettings(info, () => info.Text = DescribeHost());
 
             // 종료 감지 확인용: 누르면 본체가 끝나고 plugin-log.txt에 기록된다 (다음 시작 때 알림).
             var tests = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 8) };
@@ -45,6 +46,53 @@ namespace HelloPlugin
             root.Children.Add(tests);
             root.Children.Add(panel.View);
             return root;
+        }
+
+        private string DescribeHost()
+        {
+            var values = _manager.GetAppSettings();
+            string theme, family, size, contract;
+            values.TryGetValue("theme", out theme);
+            if (!values.TryGetValue("host.contractVersion", out contract))
+                return "본체 테마: " + theme + " (계약 1.0 본체 — 글꼴 정보 없음)";
+            values.TryGetValue("font.family", out family);
+            values.TryGetValue("font.size", out size);
+            return string.Format("본체 테마: {0} · 글꼴: {1} {2} · 계약 {3}", theme, family, size, contract);
+        }
+
+        /// <summary>
+        /// 본체 설정이 바뀌면 다시 그린다(계약 1.1 IHostSettingsEvents). 화면이 붙어 있는 동안만 구독한다 —
+        /// 본체(호스트)는 끝날 때까지 남으므로 해제하지 않으면 닫은 화면이 메모리에 남는다.
+        /// 구버전 본체에는 이 형식이 없어 그 형식을 쓰는 메서드를 JIT할 때 TypeLoadException이 나므로 따로 떼어 두고 여기서 잡는다.
+        /// </summary>
+        private void WatchAppSettings(FrameworkElement owner, System.Action refresh)
+        {
+            System.EventHandler handler = (sender, args) => refresh();
+            owner.Loaded += (sender, args) => TrySubscribe(handler, true);
+            owner.Unloaded += (sender, args) => TrySubscribe(handler, false);
+        }
+
+        private void TrySubscribe(System.EventHandler handler, bool subscribe)
+        {
+            try
+            {
+                Subscribe(handler, subscribe);
+            }
+            catch (System.TypeLoadException)
+            {
+                // 구버전 본체: 알림 없이 동작
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void Subscribe(System.EventHandler handler, bool subscribe)
+        {
+            var events = _manager as IHostSettingsEvents;
+            if (events == null)
+                return;
+            events.AppSettingsChanged -= handler;   // Loaded가 여러 번 와도 한 번만 붙게
+            if (subscribe)
+                events.AppSettingsChanged += handler;
         }
 
         private sealed class SettingsPage : IPluginSettingsPage

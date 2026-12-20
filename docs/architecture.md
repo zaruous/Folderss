@@ -141,7 +141,7 @@ Folderss/
 │   ├── CaptureAnnotation.cs        — 캡쳐 편집 도형·캡쳐 이미지 자리 하나(불변 값): 이동·자르기/크기 조절 변환(굵기·글자는 기하 평균 배율), 정리, 선택 판정(상자형은 테두리 상자 안, 화살표는 선 거리), 핸들 목록·판정·끌기(이미지 모서리는 비율 유지), 맨 위 도형 찾기 (순수 로직)
 │   ├── ScreenCaptureService.cs     — 화면 캡쳐 순수 계산: 오버레이 좌표 → 이미지 픽셀 사각형(비율 변환), 빠른 저장 파일 이름, 확장자 → 저장 형식, 화살표 머리 좌표, 크기 조절 비율 유지 (순수 로직)
 │   ├── GeneralSettingsService.cs   — 일반 설정(글꼴 이름·기본 글자 크기, null이면 기본값 / `CheckUpdateOnStartup` 기본 켜짐, 끈 경우만 `checkUpdateOnStartup="false"`로 저장) general-settings.xml 저장·읽기 (순수 로직, 단위 테스트)
-│   ├── AppFontManager.cs           — 일반 설정 적용: Application.Resources["AppFontFamily"]로 테마 글꼴을 가리고, 자기 글꼴/크기를 지정하지 않은 창(Window Loaded 클래스 핸들러)에 AppFontFamily·AppFontSize 리소스 참조를 건다
+│   ├── AppFontManager.cs           — 일반 설정 적용: Application.Resources["AppFontFamily"]로 테마 글꼴을 가리고, 자기 글꼴/크기를 지정하지 않은 창(Window Loaded 클래스 핸들러)에 AppFontFamily·AppFontSize 리소스 참조를 건다. 플러그인용 `AppBaseFontSize`(늘 있음, 기본 13)와 실제 적용 값(`EffectiveFamilyName`·`EffectiveBaseFontSize`)도 제공
 │   ├── DownloadableFonts.cs        — GitHub 릴리스에서 받아 쓰는 글꼴 목록(주소·SHA-256 고정). PluginGitHubSource로 받고 zip 구성 검사 후 %LOCALAPPDATA%\Folderss\fonts\<이름>-<버전>에 풀어 파일에서 FontFamily를 만든다(OS 설치 없음)
 │   ├── ThemeFileValidator.cs       — 실행 폴더 Themes\ XAML 검사(허용 요소·태그 확장만, 순수 로직)
 │   └── ThemeManager.cs             — 시작 시 테마 자동 인식(기본 + 실행 폴더 Themes\, ThemeInfo), 전환 및 저장
@@ -435,6 +435,16 @@ Folderss/
 - 본체 설정: `IPluginManager.GetAppSettings()` → `PluginAppSettings.Build`. 키를 명시적으로 나열한다 — 리플렉션으로 속성을 자동 노출하면
   속성 이름 변경이 플러그인을 조용히 깨고, 나중에 추가한 민감한 값도 새어 나간다. 호출마다 저장 파일을 새로 읽는다.
   다른 플러그인 설정은 API로 주지 않지만, 플러그인은 같은 권한의 코드라 파일 시스템으로 직접 읽는 것까지 막지는 못한다.
+- 본체 환경(계약 1.1): `PluginHost.CurrentEnvironment()` → `PluginHostEnvironment` → `host.version`·`host.contractVersion`·`font.*`·`theme.isDark` 키.
+  글꼴 값은 `AppFontManager`(`EffectiveFamilyName`·`EffectiveBaseFontSize` — 받지 않은 내려받는 글꼴이면 테마 글꼴), 어두운 테마는 `ThemeInfo.IsLight`의 반대.
+  `host.contractVersion`은 계약 DLL의 InformationalVersion(`<Version>`)에서 "+" 앞.
+- 계약 버전: `Folderss.PluginContract.csproj`의 `<Version>`은 추가마다 부 버전을 올리고 `<AssemblyVersion>`은 주 버전(`1.0.0.0`)에 고정한다
+  (`PluginSessionTests.Contract_AssemblyVersion_StaysOnMajor`). 올리면 새 계약으로 빌드한 플러그인이 구버전 본체에서 로드되지 않는다.
+  설치 검사 `PluginPackage.EnsureContractCompatible`은 AssemblyVersion을 비교하므로 주 버전이 오를 때만 거부한다.
+- 설정 변경 알림(계약 1.1 `IHostSettingsEvents`, `PluginHost`가 구현): `ThemeManager.ApplyTheme`(테마가 실제로 바뀔 때)와 설정 창 저장(`SettingsWindow` 저장 끝)이
+  `PluginManager.NotifyAppSettingsChanged()`를 부른다. 같은 순간의 여러 호출은 `Background` 우선순위로 한 번에 묶고, 처리기는 하나씩 호출해 예외는 `plugin-log.txt`에만 남긴다.
+  `IPluginManager`에 넣지 않은 이유: 플러그인 저장소의 UI 테스트 가짜 호스트(`PluginUnderTest`)가 `IPluginManager`를 직접 구현하므로 멤버를 더하면 깨진다.
+- 리소스 키 `AppBaseFontSize`(`AppFontManager.BaseFontSizeKey`)는 플러그인용으로 늘 둔다(사용자 크기, 없으면 13). `AppFontSize`는 사용자 크기일 때만 있어 플러그인 연결용으로 쓰지 않는다.
 - 압축 해제는 `plugins\extracted\<id>-<zip SHA256 앞 12자>`에 한다. 이전 실행·다른 창이 로드한 DLL은 잠겨 덮어쓸 수 없어서
   내용별 폴더를 쓴다(`.complete` 표시가 있으면 재사용). 교체·제거 후 옛 해제본은 남는다.
   zip 항목 경로가 대상 폴더 밖을 가리키면 거부한다(Zip Slip, `PluginPackage.ExtractSafely`).

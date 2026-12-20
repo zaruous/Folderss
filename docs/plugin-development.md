@@ -155,6 +155,7 @@ public sealed class MyPlugin : IFolderssPlugin      // public, 인수 없는 pub
 | `GetAppSettings()` | 본체 설정의 **읽기 전용 복사본** (아래 표). 부를 때마다 저장된 값을 새로 읽는다. 다른 플러그인의 설정은 들어 있지 않다 |
 | `CreateFolderPanel(path)` | Folderss와 같은 폴더 패널을 만든다 (아래 7절) |
 | `AddSettingsPage(page)` | 설정 창에 탭을 추가한다 (아래 8절). `Initialize`에서 호출 |
+| (계약 1.1) `IHostSettingsEvents.AppSettingsChanged` | 본체 설정이 바뀐 뒤 알림. `IPluginManager`와 같은 개체가 구현한다 — 아래 "설정 변경 알림" |
 
 ### `GetAppSettings()` 키
 
@@ -168,8 +169,49 @@ public sealed class MyPlugin : IFolderssPlugin      // public, 인수 없는 pub
 | `git.logAllBranches`, `diff.ignoreWhitespace` | `true` / `false` |
 | `diff.fallbackEncoding`, `diff.viewMode`, `diff.toolMode`, `diff.toolPath`, `diff.toolArguments` | 비교 설정 |
 | `console.preferredProfileKey`, `console.fontSize` | 콘솔 설정 |
+| `host.version` (1.1~) | Folderss 버전. 예: `1.9.11.0` |
+| `host.contractVersion` (1.1~) | 본체가 가진 계약 버전. 예: `1.1.0`. **이 키가 없으면 계약 1.0 본체**입니다 |
+| `font.family` (1.1~) | 실제로 적용된 글꼴 이름(설정 창 일반 탭에서 고른 글꼴, 없으면 테마 글꼴). 쉼표로 이은 대체 목록일 수 있음 |
+| `font.familyIsCustom` (1.1~) | 사용자가 글꼴을 직접 골랐는지 `true` / `false` |
+| `font.size` (1.1~) | 실제로 적용된 기본 글자 크기(사용자 값, 없으면 `13`). 소수점은 지역 설정과 무관하게 `.` |
+| `font.sizeIsCustom` (1.1~) | 사용자가 크기를 직접 정했는지 |
+| `theme.isDark` (1.1~) | 어두운 테마인지(패널 바탕 밝기 기준 — 본체 뷰어가 코드 강조 색을 고르는 기준과 같음) |
 
-값은 모두 문자열입니다. 키가 없을 수 있다고 가정하고 `TryGetValue`로 읽으세요.
+값은 모두 문자열입니다. 키가 없을 수 있다고 가정하고 `TryGetValue`로 읽으세요. 괄호 안 버전은 그 키가 처음 들어간 계약 버전이며, 키는 앞으로도 늘어날 수 있습니다 — **없는 키는 본체가 그 기능을 모르는 것**으로 보고 기본값으로 동작하세요.
+
+`font.*` 값은 WPF 밖(HTML·CSS, 엑셀·문서 내보내기, 외부 프로그램 인수)에 글꼴을 넘길 때 씁니다. WPF 화면은 값을 복사하지 말고 9절의 리소스 키에 연결해야 설정을 바꿀 때 바로 따라갑니다.
+내려받는 글꼴(`Folderss Sans`)은 Windows에 설치되지 않으므로, 이름만으로 `new FontFamily("Folderss Sans")`를 만들면 다른 글꼴로 대체됩니다 — WPF에서는 `AppFontFamily` 리소스를 쓰세요.
+
+### 설정 변경 알림: `IHostSettingsEvents` (계약 1.1~)
+
+테마를 바꾸거나 설정 창에서 [저장]을 누르면 UI 스레드에서 `AppSettingsChanged`가 한 번 옵니다. 무엇이 바뀌었는지는 `GetAppSettings()`를 다시 읽어 비교하세요.
+`IPluginManager`에 넣지 않고 별도 인터페이스로 둔 것은, `IPluginManager`를 직접 구현하는 테스트용 가짜 호스트가 계약을 갱신할 때 깨지지 않게 하기 위해서입니다.
+
+```csharp
+// 화면이 붙어 있는 동안만 구독한다(본체는 끝날 때까지 남으므로, 해제하지 않으면 닫은 화면이 메모리에 남는다).
+void Watch(FrameworkElement owner, Action refresh)
+{
+    EventHandler handler = (s, e) => refresh();
+    owner.Loaded += (s, e) => TrySubscribe(handler, true);
+    owner.Unloaded += (s, e) => TrySubscribe(handler, false);
+}
+
+void TrySubscribe(EventHandler handler, bool on)
+{
+    try { Subscribe(handler, on); }
+    catch (TypeLoadException) { }   // 계약 1.0 본체: 이 형식이 없음 → 알림 없이 동작
+}
+
+[MethodImpl(MethodImplOptions.NoInlining)]   // 형식을 쓰는 코드를 이 메서드에 가둔다(JIT할 때 TypeLoadException)
+void Subscribe(EventHandler handler, bool on)
+{
+    if (!(_manager is IHostSettingsEvents events)) return;   // 테스트 가짜 호스트 등
+    events.AppSettingsChanged -= handler;
+    if (on) events.AppSettingsChanged += handler;
+}
+```
+
+처리기에서 난 예외는 본체가 `plugin-log.txt`에 기록하고 넘어갑니다(다른 플러그인 알림은 계속).
 
 ---
 
@@ -235,7 +277,19 @@ grid.SetResourceReference(Control.ForegroundProperty, "PrimaryText");
 ```
 
 사용 가능한 키: `WindowBackground`, `PanelBackground`, `SurfaceBackground`, `ControlBackground`, `ControlHoverBrush`, `ControlPressedBrush`,
-`BorderBrush`, `PrimaryText`, `SecondaryText`, `DisabledTextBrush`, `AccentBrush`, `AccentHoverBrush`, `SelectionBrush`, `RowHoverBrush`, `AppFontFamily`
+`BorderBrush`, `PrimaryText`, `SecondaryText`, `DisabledTextBrush`, `AccentBrush`, `AccentHoverBrush`, `SelectionBrush`, `RowHoverBrush`, `AppFontFamily`, `AppBaseFontSize`(1.1~)
+
+### 글꼴·글자 크기
+
+사용자는 설정 창 `일반` 탭에서 프로그램 글꼴과 기본 글자 크기를 바꿀 수 있습니다. 플러그인 화면도 따라가게 하려면 다음을 지키세요.
+
+1. **글꼴 이름을 직접 쓰지 마세요.** 직접 만드는 창은 `window.SetResourceReference(Window.FontFamilyProperty, "AppFontFamily")`, XAML은 `{DynamicResource AppFontFamily}`.
+2. **기본 글자 크기는 `AppBaseFontSize`(double, 늘 있음 — 사용자 값 또는 13)에 연결하세요.** `FontSize = 13`처럼 창에 직접 넣으면 그 창은 사용자 크기를 따르지 않습니다.
+   계약 1.0 본체에는 이 키가 없으므로 `TryFindResource("AppBaseFontSize") is double`일 때만 연결하고, 아니면 13을 넣으세요.
+   `AppFontSize`는 본체 내부용입니다(기본값일 때 없어져서, 연결해 둔 창이 WPF 기본 크기로 떨어짐).
+3. **`AppFontFamily`·`AppBaseFontSize`를 플러그인 리소스(`UserControl.Resources` 등)에 다시 정의하지 마세요.** 가까운 리소스가 먼저 쓰이므로 본체 설정이 가려집니다. 단독 실행용 개발 호스트·테스트의 테마 사본은 괜찮습니다(Folderss 안에서는 불러오지 않음).
+4. 고정폭(SQL·로그·코드), 아이콘 글꼴(`Segoe Fluent Icons`), 작은 보조 글자(11~11.5)는 고정해도 됩니다 — 본체도 같습니다.
+5. 본체가 만드는 플러그인 팝업 창은 이미 `AppFontFamily`에 연결되어 있고, 사용자가 크기를 정하면 크기도 적용됩니다.
 
 ---
 
@@ -289,10 +343,11 @@ grid.SetResourceReference(Control.ForegroundProperty, "PrimaryText");
 - **권한**: 플러그인은 Folderss와 같은 권한으로 실행됩니다. 파일 시스템 접근, 프로그램 실행이 모두 가능하고 서명 검증도 없습니다. 사용자는 등록할 때 경고를 봅니다.
 - **언로드 불가**: 한 번 로드하면 종료할 때까지 남습니다. 종료 알림(정리 콜백)도 없으니, 저장이 필요한 데이터는 바뀔 때마다 저장하세요.
 - **UI 구성**: 검증된 방식은 **코드로 컨트롤을 만드는 것**입니다(예제와 튜토리얼이 모두 이 방식). XAML `UserControl`도 원리상 가능하지만, 전용 로드 영역에서의 XAML 리소스 로드는 아직 검증하지 않았습니다.
-- **계약 버전**: 계약에는 멤버가 추가될 수 있습니다. 기존 멤버를 지우거나 바꾸는 변경은 계약 주 버전(현재 1)을 올릴 때만 합니다.
-  - 낮은 계약으로 빌드한 플러그인은 높은 Folderss에서 동작합니다. **높은 계약으로 빌드한 플러그인은 낮은 Folderss에서 아예 로드되지 않습니다**
-    (새 멤버를 쓰지 않아도 마찬가지 — .NET이 낮은 버전으로 대체하지 않음). Folderss는 설치할 때 이를 확인해 거부하고 업데이트를 안내합니다.
-  - 그래서 플러그인은 **필요한 가장 낮은 계약으로 빌드**하고, 새 계약이 필요하면 그 계약을 담은 Folderss가 배포된 뒤에 릴리스하세요.
+- **계약 버전**: 계약에는 멤버·형식·`GetAppSettings` 키가 추가될 수 있습니다(부 버전, 예: 1.0 → 1.1). 기존 멤버를 지우거나 바꾸는 변경은 계약 주 버전(현재 1)을 올릴 때만 합니다.
+  - 계약 DLL의 `AssemblyVersion`은 주 버전(`1.0.0.0`)에 고정합니다. 그래서 **같은 주 버전 안에서는** 1.1로 빌드한 플러그인도 1.0 Folderss에 설치·로드됩니다.
+    다만 1.0 본체에는 새 멤버·형식이 없으므로, 새 기능은 **있는지 확인한 뒤** 쓰세요 — 새 키는 `TryGetValue`, 새 형식은 6절의 `TypeLoadException` 패턴, 지금 본체의 계약은 `host.contractVersion`(없으면 1.0).
+  - **주 버전이 높은 계약**으로 빌드한 플러그인은 낮은 Folderss에서 아예 로드되지 않습니다(.NET이 낮은 버전으로 대체하지 않음). Folderss는 설치할 때 이를 확인해 거부하고 업데이트를 안내합니다.
+  - 낮은 계약으로 빌드한 플러그인은 높은 Folderss에서 동작합니다.
 - **본체 내부 형식을 쓰지 마세요**: `Folderss.exe`를 참조해 `FolderBrowser` 등 본체 클래스를 직접 쓰면, 본체가 바뀔 때마다 깨집니다. 계약 인터페이스만 쓰세요.
 
 ---

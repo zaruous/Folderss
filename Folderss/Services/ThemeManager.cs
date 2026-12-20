@@ -125,10 +125,13 @@ namespace Folderss.Services
             else if (!ReferenceEquals(existing, theme.Resources))
                 dictionaries[dictionaries.IndexOf(existing)] = theme.Resources;
 
+            var changed = !ReferenceEquals(CurrentTheme, theme);
             CurrentTheme = theme;
 
             if (save)
                 SaveTheme(theme);
+            if (changed)
+                PluginManager.NotifyAppSettingsChanged();   // 플러그인에 theme·theme.isDark 변경 알림(계약 1.1)
         }
 
         // App.xaml이 처음 넣는 Black.xaml, 이후 넣은 테마 모두 "Themes/"에서 왔고 Controls.xaml이 아니다.

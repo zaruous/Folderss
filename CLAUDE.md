@@ -82,6 +82,9 @@ dotnet build .\Folderss.sln -c Debug
 
 ### 플러그인 계약 변경 시
 - [ ] `Folderss.PluginContract/PluginContracts.cs` — 기존 멤버 삭제·시그니처 변경은 이미 배포된 플러그인을 깨뜨린다. 추가 위주로 하고, 깨지는 변경이면 계약 `<Version>` 주 버전을 올린다
+- [ ] 추가 변경은 계약 csproj `<Version>` 부 버전만 올리고 `<AssemblyVersion>`은 주 버전(`1.0.0.0`)에 그대로 둔다 — 올리면 새 계약으로 빌드한 플러그인이 구버전 본체에서 로드되지 않는다(`Contract_AssemblyVersion_StaysOnMajor`)
+- [ ] `IPluginManager`에 멤버를 더하지 않는다 — 플러그인 저장소의 UI 테스트 가짜 호스트(`PluginUnderTest`)가 직접 구현해서 깨진다. 새 기능은 별도 인터페이스(예: `IHostSettingsEvents`)로 두고 `PluginHost`가 함께 구현한다. 값만 늘리면 되면 `GetAppSettings` 키로 추가한다
+- [ ] `GetAppSettings` 키를 추가하면 `docs/plugin-development.md` 키 표에 `(1.x~)` 추가 버전을 적는다(플러그인은 키가 없으면 구버전 본체로 본다)
 - [ ] `Services/PluginManager.cs` — `PluginHost`(IPluginManager 구현) 갱신
 - [ ] `samples/HelloPlugin` — 예제가 계속 빌드되는지 확인 (`dotnet build samples/HelloPlugin`)
 - [ ] 플러그인에 보여 줄 본체 설정 키를 추가·변경하면 `Services/PluginAppSettings.cs`, 계약 `GetAppSettings` 주석, `PluginSessionTests.AppSettings_ExposesDocumentedKeysOnly`를 함께 고친다 (키 이름 변경은 깨지는 변경)

@@ -11,7 +11,14 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>Folderss.Plugins</RootNamespace>
     <AssemblyName>Folderss.PluginContract</AssemblyName>
-    <Version>1.0.0</Version>
+    <!--
+      Version은 추가할 때마다 부 버전을 올린다. 본체는 여기서 만들어지는 InformationalVersion("1.1.0+커밋")을
+      host.contractVersion으로 알려 준다(AssemblyVersion을 지정하면 파일 버전도 그것을 따라가므로 파일 버전은 쓰지 않는다).
+      AssemblyVersion은 주 버전에 고정한다 — 올리면 새 계약으로 빌드한 플러그인이 구버전 본체(낮은 AssemblyVersion)에서
+      로드 자체가 실패한다. 깨지는 변경일 때만 둘 다 주 버전을 올린다.
+    -->
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
   </PropertyGroup>
 
 </Project>

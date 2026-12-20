@@ -15,6 +15,15 @@ namespace Folderss.Services
         public const string FontFamilyKey = "AppFontFamily";
         public const string FontSizeKey = "AppFontSize";
 
+        /// <summary>
+        /// 플러그인용 기본 글자 크기 키(계약 1.1). <see cref="FontSizeKey"/>와 달리 늘 있다 — 사용자 값, 없으면 <see cref="DefaultBaseFontSize"/>.
+        /// <see cref="FontSizeKey"/>는 기본값일 때 없어지므로 거기에 연결한 창은 WPF 기본(약 12)으로 떨어진다.
+        /// </summary>
+        public const string BaseFontSizeKey = "AppBaseFontSize";
+
+        /// <summary>본체 기본 글자 크기(Controls.xaml의 기본 스타일과 같음).</summary>
+        public const double DefaultBaseFontSize = 13;
+
         private sealed class Applied
         {
             public bool Family;
@@ -49,6 +58,7 @@ namespace Folderss.Services
                 resources[FontSizeKey] = _settings.FontSize.Value;
             else
                 resources.Remove(FontSizeKey);
+            resources[BaseFontSizeKey] = _settings.FontSize ?? DefaultBaseFontSize;
 
             if (!_hooked)
             {
@@ -59,6 +69,37 @@ namespace Folderss.Services
 
             foreach (Window window in Application.Current.Windows)
                 ApplyTo(window);
+        }
+
+        /// <summary>사용자가 고른 글꼴이 실제로 적용되어 있는지(내려받는 글꼴을 아직 받지 않았으면 false — 테마 글꼴).</summary>
+        public static bool IsCustomFamilyActive
+        {
+            get { return _familyActive; }
+        }
+
+        /// <summary>
+        /// 지금 적용된 글꼴 이름. 사용자 글꼴이 적용됐으면 그 이름, 아니면 테마의 <see cref="FontFamilyKey"/> 글꼴 이름(쉼표 대체 목록일 수 있음).
+        /// </summary>
+        public static string EffectiveFamilyName
+        {
+            get
+            {
+                if (_familyActive && _settings.FontFamily != null)
+                    return _settings.FontFamily;
+                var themeFont = ThemeManager.CurrentTheme?.Resources[FontFamilyKey] as FontFamily;
+                return themeFont?.Source ?? "Segoe UI";
+            }
+        }
+
+        /// <summary>지금 적용된 기본 글자 크기.</summary>
+        public static double EffectiveBaseFontSize
+        {
+            get { return _settings.FontSize ?? DefaultBaseFontSize; }
+        }
+
+        public static bool IsCustomSize
+        {
+            get { return _settings.FontSize.HasValue; }
         }
 
         private static void ApplyTo(Window window)

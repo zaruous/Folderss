@@ -837,6 +837,8 @@ namespace Folderss
                 TrySave(failures, "플러그인: " + page.Title, page.PluginId, page.Page.Save);
             SavedGitSettings = _workingGit.Clone();
             SavedDiffSettings = _workingDiff.Clone();
+            // 로드된 플러그인에 본체 설정이 바뀌었다고 알린다(계약 1.1 IHostSettingsEvents). 저장 실패가 있어도 이번 실행에는 적용됐으므로 알린다.
+            PluginManager.NotifyAppSettingsChanged();
 
             if (failures.Count > 0)
             {

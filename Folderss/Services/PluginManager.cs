@@ -251,6 +251,28 @@ namespace Folderss.Services
         /// </summary>
         public static event Action<string> PluginFaulted;
 
+        private static bool _appSettingsChangePending;
+
+        /// <summary>
+        /// 테마 변경·설정 창 저장 뒤 로드된 플러그인들에 <see cref="IHostSettingsEvents.AppSettingsChanged"/>를 알린다.
+        /// 설정 저장은 테마 적용도 함께 일으키므로 같은 순간의 여러 호출을 하나로 묶어, 현재 작업이 끝난 뒤 한 번만 낸다.
+        /// </summary>
+        public static void NotifyAppSettingsChanged()
+        {
+            if (Loaded.Count == 0 || _appSettingsChangePending)
+                return;
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+            _appSettingsChangePending = true;
+            dispatcher.BeginInvoke(new Action(() =>
+            {
+                _appSettingsChangePending = false;
+                foreach (var plugin in Loaded.Values.ToList())
+                    plugin.Host?.RaiseAppSettingsChanged(TryAppendLog);
+            }), System.Windows.Threading.DispatcherPriority.Background);
+        }
+
         /// <summary>플러그인 표시 방식(<see cref="PluginDisplayStore"/>). 읽을 수 없으면 팝업.</summary>
         public static string GetDisplayMode(string id)
         {
@@ -424,9 +446,11 @@ namespace Folderss.Services
         public PluginHost Host { get; private set; }
     }
 
-    /// <summary>플러그인 하나에 주는 <see cref="IPluginManager"/>.</summary>
-    public sealed class PluginHost : IPluginManager
+    /// <summary>플러그인 하나에 주는 <see cref="IPluginManager"/>. 설정 변경 알림(<see cref="IHostSettingsEvents"/>, 계약 1.1)도 함께 구현한다.</summary>
+    public sealed class PluginHost : IPluginManager, IHostSettingsEvents
     {
+        private static readonly string ContractVersion = ReadContractVersion();
+
         private readonly string _dataDirectory;
         private readonly PluginSettingsStore _settings;
         private readonly List<IPluginSettingsPage> _settingsPages = new List<IPluginSettingsPage>();
@@ -460,7 +484,60 @@ namespace Folderss.Services
         public IReadOnlyDictionary<string, string> GetAppSettings()
         {
             return PluginAppSettings.Build(ThemeManager.CurrentTheme.Name, GitSettingsService.Load(),
-                DiffSettingsService.Load(), ConsoleSettingsService.Load());
+                DiffSettingsService.Load(), ConsoleSettingsService.Load(), CurrentEnvironment());
+        }
+
+        public event EventHandler AppSettingsChanged;
+
+        /// <summary>
+        /// <see cref="AppSettingsChanged"/>를 낸다. 처리기마다 따로 호출해 한 처리기의 예외가 다른 처리기·본체를 막지 않게 하고, 예외는 기록만 한다.
+        /// </summary>
+        internal void RaiseAppSettingsChanged(Action<string> log)
+        {
+            var handler = AppSettingsChanged;
+            if (handler == null)
+                return;
+            foreach (EventHandler single in handler.GetInvocationList())
+            {
+                try
+                {
+                    single(this, EventArgs.Empty);
+                }
+                catch (Exception ex)
+                {
+                    log("플러그인 " + PluginId + "의 AppSettingsChanged 처리 중 예외(무시): " + ex);
+                }
+            }
+        }
+
+        private static PluginHostEnvironment CurrentEnvironment()
+        {
+            return new PluginHostEnvironment
+            {
+                HostVersion = typeof(PluginHost).Assembly.GetName().Version?.ToString(),
+                ContractVersion = ContractVersion,
+                FontFamily = AppFontManager.EffectiveFamilyName,
+                FontFamilyIsCustom = AppFontManager.IsCustomFamilyActive,
+                FontSize = AppFontManager.EffectiveBaseFontSize,
+                FontSizeIsCustom = AppFontManager.IsCustomSize,
+                IsDarkTheme = ThemeManager.CurrentTheme != null && !ThemeManager.CurrentTheme.IsLight,
+            };
+        }
+
+        /// <summary>
+        /// 계약 csproj의 &lt;Version&gt;(1.1.0 등). AssemblyVersion은 주 버전에 고정이고 파일 버전도 그것을 따라가므로,
+        /// &lt;Version&gt;에서 만들어지는 InformationalVersion("1.1.0+커밋")에서 "+" 앞만 쓴다.
+        /// </summary>
+        private static string ReadContractVersion()
+        {
+            var assembly = typeof(IPluginManager).Assembly;
+            var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            if (!string.IsNullOrEmpty(informational))
+            {
+                var plus = informational.IndexOf('+');
+                return plus >= 0 ? informational.Substring(0, plus) : informational;
+            }
+            return assembly.GetName().Version?.ToString(3);
         }
 
         public IFolderPanel CreateFolderPanel(string path)

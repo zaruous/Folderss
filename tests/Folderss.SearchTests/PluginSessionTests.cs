@@ -109,5 +109,75 @@ namespace Folderss.SearchTests
             }, values.Keys.OrderBy(k => k, StringComparer.Ordinal));
             Assert.DoesNotContain(values.Keys, k => k.StartsWith("plugin", StringComparison.OrdinalIgnoreCase));
         }
+
+        [Fact]
+        public void AppSettings_HostEnvironmentKeys_Contract11()
+        {
+            var host = new PluginHostEnvironment
+            {
+                HostVersion = "1.9.11.0",
+                ContractVersion = "1.1.0",
+                FontFamily = "Folderss Sans",
+                FontFamilyIsCustom = true,
+                FontSize = 14.5,
+                FontSizeIsCustom = true,
+                IsDarkTheme = true,
+            };
+            var values = PluginAppSettings.Build("Nord", null, null, null, host);
+
+            Assert.Equal(new[]
+            {
+                "font.family", "font.familyIsCustom", "font.size", "font.sizeIsCustom",
+                "host.contractVersion", "host.version", "theme", "theme.isDark"
+            }, values.Keys.OrderBy(k => k, StringComparer.Ordinal));
+            Assert.Equal("1.9.11.0", values["host.version"]);
+            Assert.Equal("1.1.0", values["host.contractVersion"]);
+            Assert.Equal("Folderss Sans", values["font.family"]);
+            Assert.Equal("true", values["font.familyIsCustom"]);
+            Assert.Equal("true", values["font.sizeIsCustom"]);
+            Assert.Equal("true", values["theme.isDark"]);
+        }
+
+        [Fact]
+        public void AppSettings_FontSize_UsesInvariantDecimalPoint()
+        {
+            var previous = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                // 소수점이 ","인 지역 설정에서도 플러그인이 같은 방식으로 읽을 수 있어야 한다.
+                System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+                var values = PluginAppSettings.Build("Black", null, null, null, new PluginHostEnvironment { FontSize = 13.5 });
+                Assert.Equal("13.5", values["font.size"]);
+                Assert.Equal("false", values["font.familyIsCustom"]);
+                Assert.Equal("false", values["theme.isDark"]);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = previous;
+            }
+        }
+
+        /// <summary>
+        /// 계약 AssemblyVersion은 주 버전(1.0.0.0)에 고정해야 한다. 올리면 새 계약으로 빌드한 플러그인이
+        /// 구버전 본체(낮은 AssemblyVersion의 계약 DLL)에서 로드조차 되지 않는다. 추가 변경은 Version(파일 버전)만 올린다.
+        /// </summary>
+        [Fact]
+        public void Contract_AssemblyVersion_StaysOnMajor()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            string csproj = null;
+            for (; dir != null && csproj == null; dir = dir.Parent)
+            {
+                var candidate = Path.Combine(dir.FullName, "Folderss.PluginContract", "Folderss.PluginContract.csproj");
+                if (File.Exists(candidate))
+                    csproj = candidate;
+            }
+            Assert.NotNull(csproj);
+
+            var project = System.Xml.Linq.XDocument.Load(csproj);
+            var version = project.Descendants("Version").Single().Value;
+            var assemblyVersion = project.Descendants("AssemblyVersion").Single().Value;
+            Assert.Equal(Version.Parse(version).Major + ".0.0.0", assemblyVersion);
+        }
     }
 }
