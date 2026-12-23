@@ -120,6 +120,7 @@ namespace Folderss
             if (ThemeManager.LoadErrors.Count > 0)
                 Dispatcher.BeginInvoke(new Action(ReportThemeLoadErrors), DispatcherPriority.ApplicationIdle);
 
+            BeginDraftRestore();
             var restored = DockLayoutService.Restore(DockManager, ResolveDockContent);
             if (!restored)
             {
@@ -160,6 +161,7 @@ namespace Folderss
                 MigrateLegacyConsoleTabLayout();
 
             EnsureAddPanelTab();
+            FinishDraftRestore();
             ApplyPanelLockStates();
             RestoreTreeViewStates(_sessionState.TreeViews);
             DockManager.LayoutChanged += DockManager_LayoutChanged;
@@ -423,6 +425,7 @@ namespace Folderss
                     .OfType<LayoutDocument>()
                     .FirstOrDefault(d => d.IsActive);
                 if (activeDoc == null) return;
+                FlushDrafts();   // 복원할 때 뷰어를 새로 만들어 보관본에서 다시 읽는다
 
                 var sb = new StringBuilder();
                 using (var xmlWriter = XmlWriter.Create(sb, new XmlWriterSettings { Indent = false }))
@@ -470,6 +473,8 @@ namespace Folderss
                 var activeBrowser = _activePane;
                 var maxContentId = _maximizedContentId;
                 var maxContent = _maximizedContent;
+                FlushDrafts();
+                var openDrafts = OpenDraftPaths();
 
                 _restoringPanelLayout = true;
                 try
@@ -498,7 +503,13 @@ namespace Folderss
                     _maximizedContent = null;
                     _isPanelMaximized = false;
 
+                    // 배치를 되돌리면 탭 객체가 새로 생기므로 닫기 확인·정리 처리를 다시 연결하고 제목을 맞춘다.
+                    AttachRestoredViewerDocuments();
+                    foreach (var doc in GetAllLayoutDocuments().Where(d => d.Content is ViewerHost).ToList())
+                        SetDocumentTitle(doc, GetViewerDisplayName(((ViewerHost)doc.Content).CurrentFilePath));
+
                     EnsureAddPanelTab();
+                    OpenMissingDrafts(openDrafts);
                     ApplyPanelLockStates();
 
                     if (activeBrowser != null)
@@ -573,7 +584,7 @@ namespace Folderss
             if (contentId.StartsWith(viewerPrefix, StringComparison.Ordinal))
             {
                 var filePath = Uri.UnescapeDataString(contentId.Substring(viewerPrefix.Length));
-                if (!File.Exists(filePath))
+                if (!File.Exists(filePath) || SkipDraftOnRestore(filePath))
                     return null;
 
                 var viewerHost = CreateViewerHost(filePath, false);
@@ -938,7 +949,7 @@ namespace Folderss
                 return;
             }
 
-            var fileName = Path.GetFileName(filePath);
+            var fileName = GetViewerDisplayName(filePath);
             var document = new LayoutDocument
             {
                 Title = fileName,
@@ -979,6 +990,8 @@ namespace Folderss
                     SetDocumentTitle(doc, title);
             };
             viewerHost.FileOpenRequested += (s, requestedPath) => OpenViewerTab(requestedPath);
+            viewerHost.PickDraftSavePath = PickDraftSavePath;
+            viewerHost.DraftSaved += ViewerHost_DraftSaved;
             viewerHost.ModifiedChanged += (s, modified) =>
             {
                 // 탭 제목의 ' *' 표시는 SetDocumentTitle이 호스트의 IsModified를 보고 붙이므로 제목을 다시 쓰기만 하면 된다.
@@ -1009,6 +1022,8 @@ namespace Folderss
         /// <summary>저장하지 않은 변경이 있는 뷰어를 닫기 전에 확인한다. 닫아도 되면 true.</summary>
         private bool ConfirmDiscardViewerChanges(ViewerHost viewerHost)
         {
+            if (viewerHost != null && viewerHost.IsDraft)
+                return ConfirmDiscardDraft(viewerHost);
             if (viewerHost == null || !viewerHost.IsModified)
                 return true;
 
@@ -1039,7 +1054,12 @@ namespace Folderss
                 if (!ConfirmDiscardViewerChanges(viewerHost))
                     e.Cancel = true;
             };
-            document.Closed += (s, e) => DisposeDocumentContent(document);
+            document.Closed += (s, e) =>
+            {
+                DisposeDocumentContent(document);
+                if (viewerHost.IsDraft)
+                    RemoveDraft(viewerHost.CurrentFilePath);
+            };
         }
 
         private static void UpdateViewerActivation(LayoutDocument document, ViewerHost viewerHost)
@@ -1236,7 +1256,7 @@ namespace Folderss
             var modifiedCount = DockManager.Layout.Descendents()
                 .OfType<LayoutDocument>()
                 .Select(d => d.Content as ViewerHost)
-                .Count(host => host != null && host.IsModified);
+                .Count(host => host != null && host.IsModified && !(host.IsDraft && host.FlushDraft()));   // 새 문서는 보관되므로 묻지 않는다
             if (modifiedCount > 0)
             {
                 var answer = MessageBox.Show(
@@ -1311,6 +1331,8 @@ namespace Folderss
         private void SaveCurrentLayoutState()
         {
             SaveSessionState();
+            FlushDrafts();
+            RecordOpenDocuments();
 
             try
             {
@@ -1438,6 +1460,7 @@ namespace Folderss
 
         private void ResetDockLayout_Click(object sender, RoutedEventArgs e)
         {
+            FlushDrafts();
             DockLayoutService.Reset();
             BuildDefaultDockLayout();
             EnsureAddPanelTab();
@@ -1784,34 +1807,6 @@ namespace Folderss
             catch (Exception exception)
             {
                 MessageBox.Show(exception.Message, "폴더를 만들 수 없습니다", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private void NewFile_Click(object sender, RoutedEventArgs e)
-        {
-            if (BlockedInArchive("새 파일을 만들 수 없습니다"))
-                return;
-            if (IsDestinationPinLocked(ActivePane.CurrentPath))
-            {
-                ShowPinLockedMessage();
-                return;
-            }
-
-            if (!EnsureNoUndoRunning("새 파일"))
-                return;
-
-            var prompt = new PromptWindow("새 파일", "파일 이름을 입력하세요.", "새 파일.txt") { Owner = this };
-            if (prompt.ShowDialog() != true)
-                return;
-
-            try
-            {
-                CreateFileRecorded(ActivePane.CurrentPath, prompt.Value);
-                ActivePane.RefreshItems();
-            }
-            catch (Exception exception)
-            {
-                MessageBox.Show(exception.Message, "파일을 만들 수 없습니다", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -2936,7 +2931,7 @@ namespace Folderss
 
             var viewerHost = document.Content as ViewerHost;
             if (viewerHost != null)
-                return string.IsNullOrWhiteSpace(viewerHost.CurrentFilePath) ? null : viewerHost.CurrentFilePath;
+                return string.IsNullOrWhiteSpace(viewerHost.CurrentFilePath) || viewerHost.IsDraft ? null : viewerHost.CurrentFilePath;
 
             return null;
         }

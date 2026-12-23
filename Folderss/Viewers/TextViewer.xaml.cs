@@ -83,7 +83,7 @@ namespace Folderss.Viewers
         public UIElement ToolbarContent => _toolbar;
 
         /// <summary>저장하지 않은 변경(글 변경 또는 저장 인코딩 변경)이 있는지.</summary>
-        public bool IsModified => Editor.Document != null && (!Editor.Document.UndoStack.IsOriginalFile || _encodingChanged);
+        public bool IsModified => Editor.Document != null && (_isDraft ? Editor.Document.TextLength > 0 : !Editor.Document.UndoStack.IsOriginalFile || _encodingChanged);
 
         private bool _encodingChanged;
 
@@ -148,6 +148,7 @@ namespace Folderss.Viewers
             ConfigureEditor();
             InitializeFind();
             InitializeExternalWatch();
+            InitializeDraft();
 
             PreviewKeyDown += OnPreviewKeyDown;
             Editor.PreviewMouseWheel += OnEditorPreviewMouseWheel;
@@ -183,7 +184,7 @@ namespace Folderss.Viewers
                 SelectEncoding(_asEncodingCombo, _loadedEncoding);
                 SelectEncoding(_toEncodingCombo, _encoding);
                 var usable = _filePath != null && !_tooLarge && !_loading && _loadedEncoding != null;
-                _asEncodingCombo.IsEnabled = usable;
+                _asEncodingCombo.IsEnabled = usable && !_isDraft;   // 보관본은 항상 UTF-8
                 _toEncodingCombo.IsEnabled = usable && !Editor.IsReadOnly;
                 _toEncodingCombo.FontWeight = _encodingChanged ? FontWeights.SemiBold : FontWeights.Normal;
                 if (_loadedEncoding != null)
@@ -291,7 +292,9 @@ namespace Folderss.Viewers
             StopFileWatcher();
             var samePath = string.Equals(filePath, _filePath, StringComparison.OrdinalIgnoreCase);
             _filePath = filePath;
-            TitleChanged?.Invoke(this, Path.GetFileName(filePath));
+            _isDraft = RecentDocuments.Shared.IsDraft(filePath);
+            _draftTitle = _isDraft ? RecentDocuments.Shared.GetTitle(filePath) : null;
+            TitleChanged?.Invoke(this, DisplayName);
             var _ = LoadAsync(null, samePath);
         }
 
@@ -412,6 +415,8 @@ namespace Folderss.Viewers
             _hasLongLines = result.MaxLineLength > LongLineElementGenerator.Limit;
 
             Editor.Document = result.Document;
+            _draftDirty = false;   // 방금 읽은 내용이라 다시 보관할 필요 없다
+            _draftTimer.Stop();
             result.Document.UndoStack.PropertyChanged += OnUndoStackPropertyChanged;
             Editor.IsReadOnly = _readOnlyFile;
             ApplyHighlighting();
@@ -425,7 +430,8 @@ namespace Folderss.Viewers
             }
 
             OnDocumentReplacedForFind();
-            StartFileWatcher(_filePath);
+            if (!_isDraft)
+                StartFileWatcher(_filePath);
             RaiseModifiedChanged();
             UpdateStatus();
             UpdateCaretText();
@@ -481,6 +487,12 @@ namespace Folderss.Viewers
                 return;
             }
 
+            if (_isDraft && _loadedEncoding == null)
+                return;   // 보관본을 읽지 못해 편집기가 비어 있다. 저장하면 보관본까지 지워진다.
+            var target = _isDraft ? PickDraftSavePath?.Invoke() : _filePath;
+            if (target == null)
+                return;
+
             var text = Editor.Document.Text;
             var encoding = _encoding;
 
@@ -508,7 +520,7 @@ namespace Folderss.Viewers
             try
             {
                 // 임시 파일에 쓴 뒤 교체한다(쓰기 도중 실패해도 원본이 남음).
-                SettingsFile.Write(_filePath, temporaryPath => File.WriteAllBytes(temporaryPath, bytes));
+                SettingsFile.Write(target, temporaryPath => File.WriteAllBytes(temporaryPath, bytes));
             }
             catch (Exception ex)
             {
@@ -524,8 +536,13 @@ namespace Folderss.Viewers
             _encodingChanged = false;
             _externalNote = null;
             Editor.Document.UndoStack.MarkAsOriginalFile();
+            var wasDraft = _isDraft;
+            if (wasDraft)
+                CompleteDraftSave(target);
             RaiseModifiedChanged();
             UpdateStatus();
+            if (wasDraft)
+                DraftSaved?.Invoke(this, target);
         }
 
         // ── 보기 설정 ─────────────────────────────────────────────────────
@@ -597,7 +614,7 @@ namespace Folderss.Viewers
             foreach (var choice in TextFileEncoding.Choices)
             {
                 var encoding = choice.Value;
-                var item = new MenuItem { Header = "    " + choice.Key, IsChecked = TextFileEncoding.SameEncoding(encoding, _loadedEncoding) };
+                var item = new MenuItem { Header = "    " + choice.Key, IsChecked = TextFileEncoding.SameEncoding(encoding, _loadedEncoding), IsEnabled = !_isDraft };
                 item.Click += (s, args) => ReopenWithEncoding(encoding);
                 menu.Items.Add(item);
             }
@@ -716,6 +733,8 @@ namespace Folderss.Viewers
                 state = "읽는 중…";
             else if (_readOnlyFile)
                 state = "읽기 전용";
+            else if (_isDraft)
+                state = "저장 안 됨 (자동 보관)";
             else
                 state = IsModified ? "● 수정됨" : "저장됨";
             if (_externalNote != null)
@@ -831,7 +850,7 @@ namespace Folderss.Viewers
 
         private MessageBoxResult AskMessage(string message, MessageBoxButton buttons, MessageBoxImage icon, MessageBoxResult defaultResult)
         {
-            var title = _filePath != null ? Path.GetFileName(_filePath) : "텍스트 편집기";
+            var title = DisplayName;
             // owner 없이 띄우면 앱이 백그라운드일 때 확인창이 다른 창 뒤에 숨는다.
             var owner = Window.GetWindow(this);
             return owner != null
@@ -841,7 +860,7 @@ namespace Folderss.Viewers
 
         private void ShowMessage(string message, MessageBoxImage icon, string title = null)
         {
-            title = title ?? (_filePath != null ? Path.GetFileName(_filePath) : "텍스트 편집기");
+            title = title ?? DisplayName;
             var owner = Window.GetWindow(this);
             if (owner != null)
                 MessageBox.Show(owner, message, title, MessageBoxButton.OK, icon);
@@ -860,6 +879,7 @@ namespace Folderss.Viewers
             _loadVersion++;   // 읽는 중인 결과를 버린다
             StopFileWatcher();
             _searchTimer.Stop();
+            _draftTimer.Stop();
             if (Editor.Document != null)
                 Editor.Document.UndoStack.PropertyChanged -= OnUndoStackPropertyChanged;
         }

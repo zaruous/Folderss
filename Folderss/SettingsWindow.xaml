@@ -215,6 +215,15 @@
                                        Text="가나다라 ABCabc 0123 — 다람쥐 헌 쳇바퀴에 타고파"/>
                         </Border>
 
+                        <!-- 저장하지 않은 새 문서 (GeneralSettings.RestoredDrafts, MainWindow.Drafts.cs) -->
+                        <TextBlock Text="저장하지 않은 새 문서" FontWeight="SemiBold" Margin="0,20,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="시작할 때 다시 열 개수" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="GeneralRestoredDraftsCombo" Width="70"/>
+                        </StackPanel>
+                        <TextBlock FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}"
+                                   Text="최근에 고친 순서로 엽니다. 나머지는 ⋯ 메뉴의 [열기 > 최근 조회 이력]에서 열 수 있습니다. 다음 시작부터 적용됩니다."/>
+
                         <!-- 시작 시 업데이트 확인 (GeneralSettings.CheckUpdateOnStartup, MainWindow.CheckUpdateOnStartup) -->
                         <TextBlock Text="업데이트" FontWeight="SemiBold" Margin="0,20,0,0"/>
                         <CheckBox x:Name="GeneralCheckUpdateOnStartup" Margin="0,6,0,0"

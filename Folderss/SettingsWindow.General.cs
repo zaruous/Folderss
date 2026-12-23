@@ -41,6 +41,10 @@ namespace Folderss
                 ? _workingGeneral.FontSize.Value.ToString(CultureInfo.InvariantCulture)
                 : DefaultFontSizeText;
 
+            for (var count = 1; count <= GeneralSettings.MaxRestoredDrafts; count++)
+                GeneralRestoredDraftsCombo.Items.Add(count);
+            GeneralRestoredDraftsCombo.SelectedItem = _workingGeneral.RestoredDrafts;
+
             GeneralCheckUpdateOnStartup.IsChecked = _workingGeneral.CheckUpdateOnStartup;
 
             UpdateFontDownloadPanel(null);
@@ -220,6 +224,7 @@ namespace Folderss
             _workingGeneral.FontFamily = installed;
             _workingGeneral.FontSize = size;
             _workingGeneral.CheckUpdateOnStartup = GeneralCheckUpdateOnStartup.IsChecked == true;
+            _workingGeneral.RestoredDrafts = (int)GeneralRestoredDraftsCombo.SelectedItem;
             return true;
         }
     }

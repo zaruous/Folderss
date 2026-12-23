@@ -20,6 +20,12 @@ namespace Folderss.Services
         /// <summary>프로그램을 시작할 때 새 버전을 확인해 알린다. 기본 켜짐(파일에는 끈 경우만 남긴다).</summary>
         public bool CheckUpdateOnStartup { get; set; } = true;
 
+        public const int DefaultRestoredDrafts = 5;
+        public const int MaxRestoredDrafts = 10;
+
+        /// <summary>시작할 때 다시 여는 저장 안 한 새 문서 수(1~<see cref="MaxRestoredDrafts"/>). 나머지는 최근 조회 이력에서 연다.</summary>
+        public int RestoredDrafts { get; set; } = DefaultRestoredDrafts;
+
         public GeneralSettings Clone() => (GeneralSettings)MemberwiseClone();
     }
 
@@ -57,6 +63,8 @@ namespace Folderss.Services
                     settings.FontSize = size;
                 // 값이 없거나 알 수 없으면 켜짐(기본).
                 settings.CheckUpdateOnStartup = !string.Equals(root.GetAttribute("checkUpdateOnStartup").Trim(), "false", StringComparison.OrdinalIgnoreCase);
+                if (int.TryParse(root.GetAttribute("restoredDrafts"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var drafts))
+                    settings.RestoredDrafts = Math.Clamp(drafts, 1, GeneralSettings.MaxRestoredDrafts);
             }
             catch (Exception ex)
             {
@@ -86,6 +94,8 @@ namespace Folderss.Services
                 root.SetAttribute("fontSize", settings.FontSize.Value.ToString(CultureInfo.InvariantCulture));
             if (!settings.CheckUpdateOnStartup)
                 root.SetAttribute("checkUpdateOnStartup", "false");
+            if (settings.RestoredDrafts != GeneralSettings.DefaultRestoredDrafts)
+                root.SetAttribute("restoredDrafts", settings.RestoredDrafts.ToString(CultureInfo.InvariantCulture));
             doc.AppendChild(root);
             SettingsFile.Write(path, doc.Save);
         }

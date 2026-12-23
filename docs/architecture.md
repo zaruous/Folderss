@@ -40,6 +40,7 @@ Folderss/
 │   ├── IViewerToolbarProvider.cs   — 뷰어 전용 탭 툴바 요소를 `ViewerHost`의 `ViewerToolbarSlot`에 넣는 인터페이스
 │   ├── TextViewer.xaml/.cs         — 일반 텍스트 편집기(`builtin:text`, AvalonEdit). 백그라운드 읽기·인코딩 감지, 저장(인코딩·BOM·줄 끝 유지), 탭 툴바 `인코딩 [as] → [to]`·저장, 상태 표시줄(인코딩▾·CRLF/LF▾·확대)
 │   ├── TextViewer.Find.cs          — 찾기/바꾸기(입력하는 대로 찾기, 모든 결과 강조, 모두 바꾸기 = Ctrl+Z 한 번), 줄 이동(Ctrl+G)
+│   ├── TextViewer.Draft.cs         — 저장하지 않은 새 문서: 1초 자동 보관, 저장하면 일반 파일로 전환
 │   ├── TextViewer.External.cs      — 외부 변경 감시(SHA-256 비교, 자기 저장 무시, 위치 유지)
 │   ├── TextEditorRendering.cs      — 어두운 테마용 구문 색 밝게(`ThemedHighlightingColorizer`), 찾기 결과 강조(`SearchResultRenderer`)
 │   ├── BlockEditorViewer.cs        — Markdown 파일을 BlockEditor로 편집하는 뷰어 (`builtin:blocks`, 인코딩·줄바꿈 유지 저장, 이미지 기준 폴더)
@@ -140,7 +141,8 @@ Folderss/
 │   ├── ClipboardService.cs         — 클립보드 읽기·쓰기. 다른 프로그램이 점유 중(CLIPBRD_E_CANT_OPEN)이면 경고 후 false (앱 종료 방지)
 │   ├── CaptureAnnotation.cs        — 캡쳐 편집 도형·캡쳐 이미지 자리 하나(불변 값): 이동·자르기/크기 조절 변환(굵기·글자는 기하 평균 배율), 정리, 선택 판정(상자형은 테두리 상자 안, 화살표는 선 거리), 핸들 목록·판정·끌기(이미지 모서리는 비율 유지), 맨 위 도형 찾기 (순수 로직)
 │   ├── ScreenCaptureService.cs     — 화면 캡쳐 순수 계산: 오버레이 좌표 → 이미지 픽셀 사각형(비율 변환), 빠른 저장 파일 이름, 확장자 → 저장 형식, 화살표 머리 좌표, 크기 조절 비율 유지 (순수 로직)
-│   ├── GeneralSettingsService.cs   — 일반 설정(글꼴 이름·기본 글자 크기, null이면 기본값 / `CheckUpdateOnStartup` 기본 켜짐, 끈 경우만 `checkUpdateOnStartup="false"`로 저장) general-settings.xml 저장·읽기 (순수 로직, 단위 테스트)
+│   ├── RecentDocuments.cs          — 새 문서 보관본(%LOCALAPPDATA%\Folderss\drafts)과 이력(recent-documents.json, 100개·14일). 내용이 있는 보관본은 자동 삭제하지 않음, 창 사이 `.lock` (순수 로직, 단위 테스트)
+│   ├── GeneralSettingsService.cs   — 일반 설정(글꼴 이름·기본 글자 크기, null이면 기본값 / `CheckUpdateOnStartup` 기본 켜짐, 끈 경우만 `checkUpdateOnStartup="false"`로 저장 / `RestoredDrafts` 기본 5, 1~10) general-settings.xml 저장·읽기 (순수 로직, 단위 테스트)
 │   ├── AppFontManager.cs           — 일반 설정 적용: Application.Resources["AppFontFamily"]로 테마 글꼴을 가리고, 자기 글꼴/크기를 지정하지 않은 창(Window Loaded 클래스 핸들러)에 AppFontFamily·AppFontSize 리소스 참조를 건다. 플러그인용 `AppBaseFontSize`(늘 있음, 기본 13)와 실제 적용 값(`EffectiveFamilyName`·`EffectiveBaseFontSize`)도 제공
 │   ├── DownloadableFonts.cs        — GitHub 릴리스에서 받아 쓰는 글꼴 목록(주소·SHA-256 고정). PluginGitHubSource로 받고 zip 구성 검사 후 %LOCALAPPDATA%\Folderss\fonts\<이름>-<버전>에 풀어 파일에서 FontFamily를 만든다(OS 설치 없음)
 │   ├── ThemeFileValidator.cs       — 실행 폴더 Themes\ XAML 검사(허용 요소·태그 확장만, 순수 로직)
@@ -179,6 +181,7 @@ Folderss/
 ├── MainWindow.CommandPalette.cs    — (partial) 명령 팔레트(Ctrl+Shift+P, #93): 팔레트를 열 때마다 명령 목록을 만들어(`BuildPaletteCommands`, 기존 메뉴 핸들러 연결 + 플러그인·테마·사용자 명령) `CommandPaletteWindow`에 넘김, 최근 기록 저장, 사용자 명령 실행(`RunUserCommand`)
 ├── CommandPaletteWindow.xaml/.cs   — 명령 팔레트 창(테두리 없는 비모달, 소유 창 위쪽 가운데). 검색 입력 + 목록, ↑↓·PageUp/Down·Enter·Esc, 비활성화(창 밖 클릭)되면 닫힘. 고른 명령은 닫힌 뒤 `CommandChosen`으로
 ├── SettingsWindow.UserCommands.cs  — (partial) 설정 > 명령 팔레트: 사용자 명령 등록·편집·삭제·순서. 바꿨을 때만 `TrySave("사용자 명령", user-commands.json)`
+├── MainWindow.Drafts.cs            — (partial) 새 파일(저장하지 않은 문서)·저장 위치 선택·시작 복원·⋯ > 열기 > 최근 조회 이력
 ├── MainWindow.RuntimeWatch.cs      — (partial) 실행 중 .NET 런타임 교체 감지(1분 타이머) → 재시작 안내, 예 → 종료 절차 후 App.OnExit에서 다시 실행
 ├── MainWindow.Archive.cs           — MainWindow의 zip 연결: 파일 작업 가드(`BlockedInArchive`), 이동·복사 처리, 반대편 패널, 결과 선택, ⋯ 메뉴 `압축 풀기…`·`zip으로 압축…`
 ├── DiffReportDialog.cs             — HTML 보고서 형식 선택 대화상자 + 저장 흐름(`DiffReportExporter`)
@@ -291,7 +294,7 @@ Folderss/
 - 끌어다 놓기 이동은 대기열이 끝까지 처리하므로 원본 쪽에 `DragDropEffects.None`을 돌려준다(셸 "최적화 이동" 규약 — Move를 돌려주면 탐색기가 아직 복사 중인 원본을 지울 수 있다).
 - 이력: `%LOCALAPPDATA%\Folderss\file-history\*.jsonl`(폴더 비교 창 `compare-history`와 분리 — 비교 창 이력 패널과 메인 창 `Ctrl+Z`가 서로의 작업을 되돌리지 않게).
   작업 시작 때 `FileOperationJournal.Begin`, 최상위 항목마다 `AddItem`, 끝에 `End`. 이력을 못 쓰면 작업은 하되 "실행 취소할 수 없음"을 알린다(비교 창은 실행 거부).
-  이름 변경·새 폴더·새 파일은 UI 스레드에서 바로 실행하고 같은 이력에 기록(`Rename`/`CreateFolder`/`CreateFile`). 이력 객체 접근은 모두 `_journalLock`.
+  이름 변경·새 폴더는 UI 스레드에서 바로 실행하고 같은 이력에 기록(`Rename`/`CreateFolder`). `CreateFile`은 새 파일이 저장 전 문서로 바뀐 뒤 화면에서 쓰지 않는다(옛 이력의 실행 취소는 유지). 이력 객체 접근은 모두 `_journalLock`.
 - 블록 편집기 사이드카(#78, `BlockSidecarFiles`, `docs/items/block-sidecar-file-ops.md`): `Run`이 작업 목록을 `Pair`로 (항목, 동반 `X.md.meta.json`)으로 묶고
   (문서와 사이드카를 둘 다 골랐으면 사이드카는 문서에 붙여 한 항목), 문서가 성공하면 바로 뒤에 사이드카를 문서가 간 이름(`a (2).md` → `a (2).md.meta.json`)으로 복사·이동·삭제한다.
   충돌은 따로 묻지 않고 문서 결과를 따른다(건너뜀 → 그대로, 대상 자리 사이드카는 휴지통으로 바꿈). 사이드카만 실패하면 문서는 성공, 오류 목록에 경고.

@@ -50,6 +50,20 @@ namespace Folderss.SearchTests
             Assert.Null(loaded.FontSize);
         }
 
+        [Theory]
+        [InlineData(5, 5)]
+        [InlineData(10, 10)]
+        [InlineData(1, 1)]
+        [InlineData(50, 10)]
+        [InlineData(0, 1)]
+        public void RestoredDrafts_RoundTripClamped(int saved, int expected)
+        {
+            var path = Path.Combine(_dir, "drafts.xml");
+            GeneralSettingsService.Save(new GeneralSettings { RestoredDrafts = saved }, path);
+            Assert.Equal(expected, GeneralSettingsService.Load(path).RestoredDrafts);
+            Assert.Equal(5, GeneralSettingsService.Load(Path.Combine(_dir, "none.xml")).RestoredDrafts);
+        }
+
         [Fact]
         public void CheckUpdateOnStartup_DefaultsOn()
         {

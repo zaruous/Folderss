@@ -130,12 +130,6 @@ namespace Folderss
             ShowHistoryWarning(warning);
         }
 
-        private void CreateFileRecorded(string parent, string name)
-        {
-            FileJobs.CreateFile(parent, name, out var warning);
-            ShowHistoryWarning(warning);
-        }
-
         private void ShowHistoryWarning(string warning)
         {
             if (warning != null)

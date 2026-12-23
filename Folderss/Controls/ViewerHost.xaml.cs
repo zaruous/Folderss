@@ -24,6 +24,18 @@ namespace Folderss.Controls
         /// <summary>현재 뷰어에 저장하지 않은 변경이 있는지. 뷰어의 ModifiedChanged를 따라가며, 탭 제목 표시와 닫기 확인에 쓴다.</summary>
         public bool IsModified => _isModified;
 
+        /// <summary>저장하지 않은 새 문서인지(docs/items/new-file-drafts.md).</summary>
+        public bool IsDraft => RecentDocuments.Shared.IsDraft(_currentFilePath);
+
+        /// <summary>새 문서를 저장할 경로를 고른다. 취소면 null.</summary>
+        public Func<ViewerHost, string> PickDraftSavePath { get; set; }
+
+        /// <summary>새 문서를 일반 파일로 저장했다. 인수는 지울 보관본 경로이고, <see cref="CurrentFilePath"/>는 이미 새 경로다.</summary>
+        public event EventHandler<string> DraftSaved;
+
+        /// <summary>새 문서의 최신 내용을 보관본에 쓴다. 보관본이 최신이면 true.</summary>
+        public bool FlushDraft() => (_currentViewer as TextViewer)?.FlushDraft() ?? true;
+
         public event EventHandler<string> TitleChanged;
         public event EventHandler<bool> ModifiedChanged;
         public event EventHandler<string> FileOpenRequested;
@@ -50,6 +62,8 @@ namespace Folderss.Controls
 
         public bool CanOpen(string filePath)
         {
+            if (RecentDocuments.Shared.IsDraft(filePath))
+                return true;
             var ext = Path.GetExtension(filePath);
             return _viewerConfig.Resolve(ext) != null;
         }
@@ -57,6 +71,13 @@ namespace Folderss.Controls
         public void OpenFile(string filePath)
         {
             DetachCurrentViewer();
+
+            // 새 문서는 확장자 매핑과 관계없이 일반 텍스트 편집기로 연다.
+            if (RecentDocuments.Shared.IsDraft(filePath))
+            {
+                AttachViewer(filePath, new TextViewer(), ViewerConfigService.BuiltInTextKey);
+                return;
+            }
 
             // .md·.markdown은 파일별로 기억한 보기 → 설정의 처음 열 때 기본 보기 → 확장자 매핑 순서로 고른다(#81).
             var ext = Path.GetExtension(filePath);
@@ -93,6 +114,11 @@ namespace Folderss.Controls
             var fileOpenRequester = viewer as IFileOpenRequester;
             if (fileOpenRequester != null)
                 fileOpenRequester.FileOpenRequested += Viewer_FileOpenRequested;
+            if (viewer is TextViewer textViewer)
+            {
+                textViewer.PickDraftSavePath = () => PickDraftSavePath?.Invoke(this);
+                textViewer.DraftSaved += TextViewer_DraftSaved;
+            }
             viewer.Load(filePath);
             viewer.ApplyTheme(ThemeManager.CurrentTheme);
             var activationAware = viewer as IViewerActivationAware;
@@ -101,8 +127,23 @@ namespace Folderss.Controls
             HostContent.Content = viewer.View;
             var toolbarProvider = viewer as IViewerToolbarProvider;
             ViewerToolbarSlot.Content = toolbarProvider != null ? toolbarProvider.ToolbarContent : null;
-            FilePathText.Text = filePath;
+            UpdateFilePath();
             UpdateViewSwitchButtons();
+        }
+
+        private void UpdateFilePath()
+        {
+            FilePathText.Text = IsDraft ? "저장하지 않은 새 문서 — Ctrl+S로 저장" : _currentFilePath;
+            RefreshButton.IsEnabled = !IsDraft;
+        }
+
+        private void TextViewer_DraftSaved(object sender, string path)
+        {
+            var draftPath = _currentFilePath;
+            _currentFilePath = path;
+            UpdateFilePath();
+            UpdateViewSwitchButtons();   // .md로 저장하면 보기 전환 단추가 나온다
+            DraftSaved?.Invoke(this, draftPath);
         }
 
         public void SetActive(bool isActive)
@@ -148,6 +189,8 @@ namespace Folderss.Controls
             var fileOpenRequester = _currentViewer as IFileOpenRequester;
             if (fileOpenRequester != null)
                 fileOpenRequester.FileOpenRequested -= Viewer_FileOpenRequested;
+            if (_currentViewer is TextViewer textViewer)
+                textViewer.DraftSaved -= TextViewer_DraftSaved;
             var disposable = _currentViewer as IDisposable;
             if (disposable != null)
                 disposable.Dispose();

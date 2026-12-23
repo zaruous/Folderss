@@ -22,7 +22,7 @@
 | `Delete` | 삭제 | `Delete` | MainWindow | 휴지통 이동 (Shift 누르면 영구 삭제) |
 | `RefreshAlt` | 새로 고침 (대체) | `Ctrl+R` | MainWindow | 양쪽 패널 새로 고침 (대체키) |
 | `NewFolder` | 새 폴더 | `Ctrl+Shift+N` | MainWindow | 활성 패널에 새 폴더 생성 |
-| `NewFile` | 새 파일 | `Ctrl+N` | MainWindow | 활성 패널에 새 파일 생성 |
+| `NewFile` | 새 파일 | `Ctrl+N` | MainWindow | 저장하지 않은 새 문서를 텍스트 편집기 탭으로 엶. 파일은 저장(`Ctrl+S`)할 때 만듦 |
 | `AddPanel` | 폴더 패널 추가 | `Ctrl+T` | MainWindow | 새 폴더 브라우저 탭 추가 |
 | `OpenFile` | 파일 열기 | `Ctrl+O` | MainWindow (`MainWindow.OpenExternal.cs`) | 파일 선택 대화상자(여러 개 가능)로 폴더 패널 밖의 파일을 뷰어 탭으로 연다. 뷰어로 못 여는 파일은 연결 프로그램. 뷰어가 Ctrl+O를 먼저 처리하면 그쪽이 우선 |
 | `CopyClipboard` | 복사 (클립보드) | `Ctrl+C` | MainWindow | 선택 항목 클립보드 복사; 즐겨찾기 패널에서는 경로 복사 |
@@ -38,7 +38,7 @@
 | `PanelMaximize` | 패널 최대화 토글 | `F11` | MainWindow | 활성 패널/문서 최대화 토글 |
 | `NextPerspective` | 다음 퍼스펙티브 (파일 ↔ 플러그인) | `Ctrl+F8` | MainWindow (`MainWindow.Perspectives.cs`) | 메인 창에 띄운 플러그인 퍼스펙티브가 있을 때만: 파일 → 열린 플러그인들 → 파일 순으로 전환. 플러그인 퍼스펙티브가 보이는 동안 다른 본체 단축키는 처리하지 않고 플러그인에 넘김 |
 | `CommandPalette` | 명령 팔레트 | `Ctrl+Shift+P` | MainWindow (`MainWindow.CommandPalette.cs`) | 명령 팔레트를 열고 닫음(열린 팔레트에서 다시 누르면 닫기). `NextPerspective` 다음, 퍼스펙티브·콘솔·뷰어 검사보다 먼저 처리하므로 플러그인 화면·콘솔·뷰어에 포커스가 있어도 열리고 그 키는 그쪽으로 가지 않음. 이전 버전에서 사용자가 Ctrl+Shift+P를 다른 명령에 지정해 두었으면 `KeyBindingService.Load`가 이 명령 키를 비움 |
-| `UndoFileOperation` | 실행 취소 (파일 작업) | `Ctrl+Z` | MainWindow | 폴더 패널 포커스(텍스트 입력 중 아님)일 때 메인 패널의 마지막 파일 작업(복사·이동·휴지통 삭제·이름 변경·새 폴더·새 파일)을 확인 창을 거쳐 되돌림. ⋯ 메뉴 `실행 취소: …`와 같은 명령(`MainWindow.UndoLastFileOperation`). 경로·필터 입력란에서는 텍스트 되돌리기, 뷰어·캡쳐 편집 창은 각자 처리 |
+| `UndoFileOperation` | 실행 취소 (파일 작업) | `Ctrl+Z` | MainWindow | 폴더 패널 포커스(텍스트 입력 중 아님)일 때 메인 패널의 마지막 파일 작업(복사·이동·휴지통 삭제·이름 변경·새 폴더)을 확인 창을 거쳐 되돌림. ⋯ 메뉴 `실행 취소: …`와 같은 명령(`MainWindow.UndoLastFileOperation`). 경로·필터 입력란에서는 텍스트 되돌리기, 뷰어·캡쳐 편집 창은 각자 처리 |
 
 ---
 
