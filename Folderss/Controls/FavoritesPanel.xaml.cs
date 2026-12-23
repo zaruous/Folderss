@@ -300,7 +300,6 @@ namespace Folderss.Controls
                 return;
             }
 
-
             var prompt = new PromptWindow("새 폴더", "만들 폴더 이름을 입력하세요.", "새 폴더")
             {
                 Owner = Window.GetWindow(this)
@@ -329,7 +328,6 @@ namespace Folderss.Controls
                 MessageBox.Show("즐겨찾기 폴더가 존재하지 않습니다.", "Folderss", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-
 
             var prompt = new PromptWindow("새 파일", "만들 파일 이름을 입력하세요.", "새 파일.txt")
             {
