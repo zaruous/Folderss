@@ -300,12 +300,6 @@ namespace Folderss.Controls
                 return;
             }
 
-            var mainWindow = Window.GetWindow(this) as MainWindow;
-            if (mainWindow != null && mainWindow.IsDestinationPinLocked(favorite.Path))
-            {
-                MainWindow.ShowPinLockedMessage();
-                return;
-            }
 
             var prompt = new PromptWindow("새 폴더", "만들 폴더 이름을 입력하세요.", "새 폴더")
             {
@@ -336,12 +330,6 @@ namespace Folderss.Controls
                 return;
             }
 
-            var mainWindow = Window.GetWindow(this) as MainWindow;
-            if (mainWindow != null && mainWindow.IsDestinationPinLocked(favorite.Path))
-            {
-                MainWindow.ShowPinLockedMessage();
-                return;
-            }
 
             var prompt = new PromptWindow("새 파일", "만들 파일 이름을 입력하세요.", "새 파일.txt")
             {

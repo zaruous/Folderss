@@ -251,7 +251,7 @@
                                               Margin="4,0,0,0"
                                               Style="{StaticResource CompactToggleButtonStyle}"
                                               Content="📌"
-                                              ToolTip="폴더 고정 — 고정하면 이 폴더의 구조(생성·삭제·이름변경·이동)를 변경할 수 없습니다"
+                                              ToolTip="트리 루트 고정 — 다른 폴더로 이동해도 트리뷰가 이 폴더를 루트로 유지합니다"
                                               Checked="PinFolder_Changed"
                                               Unchecked="PinFolder_Changed"/>
                                 <TextBlock Text="트리뷰"

@@ -666,8 +666,6 @@ namespace Folderss.Controls
                 UpdateStatusText();
                 if (payload == null)
                     Folderss.MainWindow.ShowArchiveReadOnlyMessage("끌어 넣을 수 없습니다");
-                else if (reason == PinLockedReason)
-                    Folderss.MainWindow.ShowPinLockedMessage();
                 return true;
             }
 
@@ -684,8 +682,6 @@ namespace Folderss.Controls
             return true;
         }
 
-        private const string PinLockedReason = "고정된 폴더: 구조를 변경할 수 없습니다.";
-
         private string GetArchiveDropDestination(DragEventArgs e, ArchiveDragPayload payload, out string reason)
         {
             reason = null;
@@ -698,12 +694,6 @@ namespace Folderss.Controls
             if (string.IsNullOrWhiteSpace(destination) || !Directory.Exists(destination))
             {
                 reason = "놓을 수 없는 위치입니다";
-                return null;
-            }
-            var host = HostWindow;
-            if (host != null && host.IsDestinationPinLocked(destination))
-            {
-                reason = PinLockedReason;
                 return null;
             }
             return destination;
@@ -722,12 +712,6 @@ namespace Folderss.Controls
             }
             if (string.IsNullOrWhiteSpace(destination) || !Directory.Exists(destination))
                 return;
-            var host = HostWindow;
-            if (host != null && host.IsDestinationPinLocked(destination))
-            {
-                Folderss.MainWindow.ShowPinLockedMessage();
-                return;
-            }
             ExtractEntriesTo(_archiveListing, entries, destination);
         }
 
@@ -791,8 +775,6 @@ namespace Folderss.Controls
             if (archive == null)
                 return;
             var folder = Path.GetDirectoryName(archive);
-            if (IsPinLockedDestinationForArchive(folder))
-                return;
             var created = await ArchiveOperations.ExtractToNamedFolderAsync(OwnerWindow, archive, folder, ZipConflictMode.Rename);
             if (created != null)
             {
@@ -806,8 +788,6 @@ namespace Folderss.Controls
         private async void ExtractArchivesToNamedFolders(IList<string> zipPaths)
         {
             var folder = Path.GetDirectoryName(zipPaths[0]);
-            if (IsPinLockedDestinationForArchive(folder))
-                return;
             string last = null;
             foreach (var zip in zipPaths)
             {
@@ -922,8 +902,6 @@ namespace Folderss.Controls
         {
             if (string.IsNullOrWhiteSpace(destination))
                 return null;
-            if (IsPinLockedDestinationForArchive(destination))
-                return null;
             try
             {
                 Directory.CreateDirectory(destination);
@@ -934,15 +912,6 @@ namespace Folderss.Controls
                 ArchiveOperations.ShowError(OwnerWindow, "압축 풀기", ex);
                 return null;
             }
-        }
-
-        private bool IsPinLockedDestinationForArchive(string destination)
-        {
-            var host = HostWindow;
-            if (host == null || !host.IsDestinationPinLocked(destination))
-                return false;
-            Folderss.MainWindow.ShowPinLockedMessage();
-            return true;
         }
 
         /// <summary>작업이 끝나면 패널을 새로 고치고, 결과 폴더를 보고 있는 패널에서 만든 항목을 고른다.</summary>
@@ -997,8 +966,6 @@ namespace Folderss.Controls
 
         private async void Compress(IList<string> sources, string destination, string zipName, CompressionLevel level)
         {
-            if (IsPinLockedDestinationForArchive(destination))
-                return;
             var result = await ArchiveOperations.CreateZipAsync(OwnerWindow, sources.ToList(), Path.Combine(destination, zipName), level);
             if (result != null && result.ZipPath != null)
                 AfterArchiveOperation(destination, result.ZipPath);

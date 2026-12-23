@@ -5,7 +5,7 @@
 ```
 Folderss/
 ├── Controls/
-│   ├── FolderBrowser.xaml/.cs      — 핵심 파일 브라우저 컨트롤 (패널 재사용 단위, 선택적 좌측 트리뷰·폴더 고정 잠금, ignore 필터, 검색 결과 필터, 링크 표시 포함)
+│   ├── FolderBrowser.xaml/.cs      — 핵심 파일 브라우저 컨트롤 (패널 재사용 단위, 선택적 좌측 트리뷰·트리 루트 고정, ignore 필터, 검색 결과 필터, 링크 표시 포함)
 │   ├── FolderBrowser.Archive.cs    — 같은 컨트롤의 zip 안 보기(읽기 전용): 가상 경로 이동·목록·zip 띠·미리보기·열기(임시 사본)·끌어 놓기·Ctrl+C·우클릭·압축 풀기/압축
 │   ├── FolderBrowser.ViewerMenu.cs — 같은 컨트롤의 우클릭 "뷰어 설정 (.확장자) ▸" 하위 메뉴(partial): 선택 파일 확장자에 내장 뷰어 연결·기본값 되돌리기·설정 창 열기(`ViewerConfigService.SetMapping`/`ResetMapping`, 호스트가 `ViewerConfig` 주입)
 │   ├── FolderBrowser.PathCopy.cs   — 같은 컨트롤의 경로 복사 부분(partial): 대상 고르기(선택·목록 순서, 없으면 현재 폴더), 우클릭·⋯ 메뉴 "경로 복사 ▸", 단축키, 상태 줄 잠깐 표시
@@ -279,7 +279,7 @@ Folderss/
 ### FileJobQueue / 파일 작업 진행률 창 / 메인 패널 실행 취소
 - 메인 패널의 복사·이동(`F6`·⋯ 메뉴 `반대편 패널로 복사`, 붙여넣기 `TryPasteFromClipboardInto`, 끌어다 놓기 `FolderBrowser.FileList_Drop`)과 삭제(`DeleteSelected`)는
   `FileOperationService`를 직접 부르지 않고 `MainWindow.QueueFileTransfer`/`QueueFileDelete`(MainWindow.FileJobs.cs)로 `FileJobQueue`에 넣는다.
-  확인 창·고정(📌) 잠금 검사는 넣기 전에 호출부가 한다. 링크 만들기·바로 가기 놓기는 그대로 동기.
+  확인 창은 넣기 전에 호출부가 한다. 링크 만들기·바로 가기 놓기는 그대로 동기.
 - 대기열은 작업 스레드 하나(셸 휴지통 때문에 STA)에서 넣은 순서대로 하나씩 실행한다. 나란히 돌리지 않는 이유: 같은 디스크에서 서로 느려지고,
   "복사 → 원본 삭제"처럼 이어지는 작업이 순서를 잃으며, 실행 취소 이력 순서가 실행 순서와 같아진다.
 - 실행: 복사·이동할 파일 수·크기를 먼저 센다(같은 드라이브 안 이동은 이름만 바뀌므로 세지 않음). 파일은 `FileCopier.CopyFile`(CopyFileEx 진행 콜백 안에서
@@ -302,7 +302,7 @@ Folderss/
   휴지통에 없음·휴지통 없는 위치의 복사본·내용이 생긴 새 폴더/파일)을 계산하고, 확인 창(`CompareConfirmDialog`)이 막힌 항목이 있으면 확인 체크를 요구한다.
   `WindowsRecycleBin`은 휴지통 폴더의 `$I` 목록을 폴더 수정 시각이 같으면 다시 쓰므로(항목이 들고 나면 시각이 바뀜) 항목마다 휴지통 전체를 읽지 않는다.
   실행은 대기열 작업(`FileJobKind.Undo`)으로 `UndoAvailable` — 막힌 항목은 그대로 두고 작업을 "넘김"으로 기록. 되돌릴 항목이 하나도 없으면 넘길지 묻는다.
-  영구 삭제는 기록만 하고 대상에서 건너뛴다(확인 창에 그 뒤 영구 삭제 수 표시). 되돌리면 고정(📌) 폴더 구조가 바뀌는 경우는 막는다.
+  영구 삭제는 기록만 하고 대상에서 건너뛴다(확인 창에 그 뒤 영구 삭제 수 표시).
 - 진행률 창(`FileJobsWindow`): 작업이 0.8초 넘게 걸리면 포커스를 뺏지 않고 뜨며(`ShowActivated=false`), 0.25초마다 `FileJob.Snapshot`을 그린다. 자동으로 뜬 창은 사용자가 만지지 않았으면 대기열이 비고 1.5초 뒤 닫힌다.
   끝난 작업은 30개까지 목록에 남는다. 끝나면 `OnFileJobFinished`가 모든 패널을 새로 고치고 실패·남긴 항목을 메시지 하나로 알린다(취소는 알리지 않음).
 - `Delete`: 휴지통에 보낼 수 없는 항목(`WindowsRecycleBin.IsRecyclable` — 네트워크·이동식·260자 이상)이 섞이면 영구 삭제 경고 + 확인 체크 후 따로 영구 삭제 작업으로 넣는다. `Shift+Delete`도 확인 체크.

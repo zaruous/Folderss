@@ -1538,13 +1538,6 @@ namespace Folderss
             if (string.IsNullOrWhiteSpace(TargetPane.CurrentPath) || !Directory.Exists(TargetPane.CurrentPath))
                 return;
 
-            if (IsDestinationPinLocked(TargetPane.CurrentPath) ||
-                (move && selected.Any(item => IsPathPinLocked(item.FullPath))))
-            {
-                ShowPinLockedMessage();
-                return;
-            }
-
             var verb = move ? "이동" : "복사";
             var answer = MessageBox.Show(
                 string.Format("{0}개 항목을 다음 폴더로 {1}하시겠습니까?\n\n{2}", selected.Count, verb, TargetPane.CurrentPath),
@@ -1572,12 +1565,6 @@ namespace Folderss
 
             if (string.IsNullOrWhiteSpace(TargetPane.CurrentPath) || !Directory.Exists(TargetPane.CurrentPath))
                 return;
-
-            if (IsDestinationPinLocked(TargetPane.CurrentPath))
-            {
-                ShowPinLockedMessage();
-                return;
-            }
 
             var answer = MessageBox.Show(
                 string.Format(
@@ -1633,12 +1620,6 @@ namespace Folderss
                 return;
             }
 
-            if (selected.Any(item => IsPathPinLocked(item.FullPath)))
-            {
-                ShowPinLockedMessage();
-                return;
-            }
-
             // 확인(휴지통 없는 위치는 영구 삭제 경고 + 확인 체크)과 백그라운드 실행 — MainWindow.FileJobs.cs
             QueueFileDelete(selected.Select(item => item.FullPath).ToList(), permanently);
         }
@@ -1661,12 +1642,6 @@ namespace Folderss
             if (!Directory.Exists(path))
             {
                 ActivePane.PruneMissingTreeItems();
-                return;
-            }
-
-            if (IsPathPinLocked(path))
-            {
-                ShowPinLockedMessage();
                 return;
             }
 
@@ -1734,13 +1709,6 @@ namespace Folderss
                 return;
             }
 
-            // 파일 이름 변경은 폴더 구조를 바꾸지 않으므로 고정 잠금은 폴더에만 적용
-            if (item.IsDirectory && IsPathPinLocked(item.FullPath))
-            {
-                ShowPinLockedMessage();
-                return;
-            }
-
             if (!EnsureNoUndoRunning("이름 변경"))
                 return;
 
@@ -1763,11 +1731,6 @@ namespace Folderss
         {
             if (BlockedInArchive("새 폴더를 만들 수 없습니다"))
                 return;
-            if (IsDestinationPinLocked(ActivePane.CurrentPath))
-            {
-                ShowPinLockedMessage();
-                return;
-            }
 
             if (!EnsureNoUndoRunning("새 폴더"))
                 return;
@@ -1791,11 +1754,6 @@ namespace Folderss
         {
             if (BlockedInArchive("새 파일을 만들 수 없습니다"))
                 return;
-            if (IsDestinationPinLocked(ActivePane.CurrentPath))
-            {
-                ShowPinLockedMessage();
-                return;
-            }
 
             if (!EnsureNoUndoRunning("새 파일"))
                 return;
@@ -1901,41 +1859,6 @@ namespace Folderss
         private void OpenInExplorer_Click(object sender, RoutedEventArgs e)
         {
             OpenExternalPathInExplorerWithPrompt();
-        }
-
-        public bool IsPathPinLocked(string path)
-        {
-            return GetFolderBrowsers().Any(pane => pane.IsPinLockedPath(path));
-        }
-
-        public bool IsDestinationPinLocked(string directory)
-        {
-            return GetFolderBrowsers().Any(pane => pane.IsPinLockedDestination(directory));
-        }
-
-        /// <summary>고정(📌) 중인 폴더 패널마다 "• 탭 제목 — 고정 경로" 한 줄. 없으면 빈 문자열.</summary>
-        private string DescribePinnedPanels()
-        {
-            var documents = GetAllLayoutDocuments().ToList();
-            return string.Join("\n", GetFolderBrowsers()
-                .Where(pane => pane.IsFolderPinned)
-                .Select(pane =>
-                {
-                    var title = documents.FirstOrDefault(doc => ReferenceEquals(doc.Content, pane))?.Title;
-                    return "• " + (string.IsNullOrWhiteSpace(title) ? "폴더 패널" : title) + " — " + pane.PinnedPath;
-                }));
-        }
-
-        public static void ShowPinLockedMessage()
-        {
-            // 잠금은 모든 폴더 패널의 고정을 검사하므로, 다른(가려진) 패널의 고정 때문에 막혀도 원인을 알 수 있게 고정 중인 패널을 모두 보인다.
-            var pinned = (Application.Current?.MainWindow as MainWindow)?.DescribePinnedPanels();
-            MessageBox.Show(
-                "고정된 폴더입니다. 폴더 구조를 변경할 수 없습니다.\n트리뷰의 고정(📌) 버튼을 해제하면 변경할 수 있습니다." +
-                (string.IsNullOrEmpty(pinned) ? string.Empty : "\n\n현재 고정 중인 패널:\n" + pinned),
-                "폴더 고정",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
         }
 
         private static void ShowErrorsIfAny(string operation, IList<string> errors)
@@ -2408,12 +2331,6 @@ namespace Folderss
             bool isCut = _isCut && _cutPaths.SetEquals(files.Cast<string>());
             if (!isCut)
                 ClearCutState();
-            if (IsDestinationPinLocked(targetPath) ||
-                (isCut && files.Cast<string>().Any(IsPathPinLocked)))
-            {
-                ShowPinLockedMessage();
-                return true;
-            }
             // 백그라운드 대기열에서 실행한다(끝나면 새로 고침·실패 요약). 잘라내기 표시는 원본 목록을 넘긴 지금 푼다.
             QueueFileTransfer(files.Cast<string>().ToList(), targetPath, isCut);
 
@@ -2809,11 +2726,6 @@ namespace Folderss
             if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
             {
                 MessageBox.Show(this, "캡쳐 저장 폴더를 찾을 수 없습니다.\n" + folder + "\n\n설정 > 캡쳐에서 폴더를 바꾸거나 ▾ > 다른 이름으로 저장을 쓰세요.", "캡쳐 저장", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return null;
-            }
-            if (IsDestinationPinLocked(folder))
-            {
-                ShowPinLockedMessage();
                 return null;
             }
             return folder;
