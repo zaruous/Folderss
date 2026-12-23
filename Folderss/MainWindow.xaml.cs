@@ -80,6 +80,10 @@ namespace Folderss
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             StartRuntimeWatch();
+            HangWatch.Start(
+                action => Dispatcher.BeginInvoke(DispatcherPriority.Send, action),
+                () => Dispatcher.HasShutdownStarted,
+                message => CrashLog.Write(message, null, "콘솔 터미널 크기: " + Controls.ConsolePanel.LastTerminalSize));
             // 구버전 콘솔 레이아웃(LayoutAnchorable 방식)만 정리한다.
             var layoutPath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -3235,6 +3239,7 @@ namespace Folderss
             {
                 DockHeight = new GridLength(220)
             };
+            DockLayoutService.ApplyConsoleMinimumSize(consolePane);
             consolePane.Children.Add(new LayoutDocument
             {
                 Title = "콘솔",
@@ -3364,6 +3369,7 @@ namespace Folderss
             {
                 DockHeight = new GridLength(220)
             };
+            DockLayoutService.ApplyConsoleMinimumSize(consolePane);
 
             var parentGroup = leftPane.Parent as LayoutDocumentPaneGroup;
             if (parentGroup != null &&

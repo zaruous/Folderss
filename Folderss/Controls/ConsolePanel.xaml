@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:term="clr-namespace:EasyWindowsTerminalControl;assembly=EasyWindowsTerminalControl"
-             MinHeight="160"
+             MinWidth="200"
+             MinHeight="200"
              PreviewKeyDown="ConsolePanel_PreviewKeyDown">
     <UserControl.Resources>
         <!-- 탭 헤더 템플릿: 제목 + 닫기(X) 버튼 + 컨텍스트 메뉴 -->
