@@ -136,19 +136,14 @@ namespace Folderss
         {
             var drafts = _draftsToRestore;
             _draftsToRestore = null;
-            OpenMissingDrafts(drafts);
+            OpenMissingViewerTabs(drafts);
         }
 
-        private List<string> OpenDraftPaths()
-        {
-            return OpenViewerPaths().Where(RecentDocuments.Shared.IsDraft).ToList();
-        }
-
-        /// <summary>되돌린 배치에 없는 새 문서(비정상 종료, 최대화 중에 만든 문서)도 탭으로 연다.</summary>
-        private void OpenMissingDrafts(List<string> drafts)
+        /// <summary>되돌린 배치에 없는 뷰어 탭(비정상 종료 뒤의 새 문서, 최대화 중에 열거나 저장한 파일)을 다시 연다.</summary>
+        private void OpenMissingViewerTabs(List<string> paths)
         {
             var open = OpenViewerPaths();
-            foreach (var path in drafts.Where(p => !open.Contains(p)))
+            foreach (var path in paths.Where(p => !open.Contains(p) && File.Exists(p)))
                 OpenViewerTab(path);
         }
 

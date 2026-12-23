@@ -474,7 +474,8 @@ namespace Folderss
                 var maxContentId = _maximizedContentId;
                 var maxContent = _maximizedContent;
                 FlushDrafts();
-                var openDrafts = OpenDraftPaths();
+                // 최대화 중에 열거나 저장한 탭은 되돌릴 배치에 없으므로, 지금 열린 뷰어를 모아 두었다가 빠진 것을 다시 연다.
+                var openViewers = OpenViewerPaths().ToList();
 
                 _restoringPanelLayout = true;
                 try
@@ -509,7 +510,7 @@ namespace Folderss
                         SetDocumentTitle(doc, GetViewerDisplayName(((ViewerHost)doc.Content).CurrentFilePath));
 
                     EnsureAddPanelTab();
-                    OpenMissingDrafts(openDrafts);
+                    OpenMissingViewerTabs(openViewers);
                     ApplyPanelLockStates();
 
                     if (activeBrowser != null)
