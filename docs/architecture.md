@@ -517,6 +517,7 @@ Folderss/
 - 잠금 키는 `MainWindow.GetPanelLockKey(LayoutDocument)`가 `ContentId`에서 만든다.
   - 폴더 패널: `folder-panel|<패널 ID>` — `ContentId`의 경로 부분을 제외해 패널에서 폴더를 이동해도 잠금이 유지된다.
   - 뷰어 탭: `viewer|<정규화된 소문자 파일 경로>` — 같은 파일을 다시 열면 잠긴 상태로 열린다.
+    저장하지 않은 새 문서는 저장할 때 탭의 `ContentId`가 보관본 경로에서 실제 파일 경로로 바뀐다(`ViewerHost_DraftSaved`). `ContentId`를 기억해 두는 코드(패널 최대화의 `_savedLayoutXml` 등)는 이를 함께 고쳐야 하고, 바뀐 뒤에도 "같은 파일은 탭 하나"가 지켜지게 `PickDraftSavePath`가 저장 전에 막는다.
   - 그 밖의 탭(`console`, `disk-usage` 등): `ContentId` 그대로. 새로 추가되는 닫기 가능 탭도 별도 등록 없이 잠금 대상이 된다.
   - `left-folder`, `right-folder`, `add-folder-panel`은 항상 닫을 수 없는 고정 탭이라 `null`을 반환해 메뉴에 나타나지 않는다.
 - 상태는 `%LOCALAPPDATA%\Folderss\panel-locks.xml`에 잠금 키 목록으로 저장되며, 토글할 때마다 즉시 기록한다.

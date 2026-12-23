@@ -9,6 +9,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using System.Xml.Linq;
 
 namespace Folderss
 {
@@ -57,9 +58,14 @@ namespace Folderss
                 return null;
             }
 
+            // 같은 파일의 탭은 하나만 둔다(OpenViewerTab과 같은 규칙). 저장은 탭의 ContentId를 바꾸므로 여기서 직접 막는다.
+            // 패널 최대화 중에는 나머지 탭이 _savedLayoutXml에 숨어 있어 그쪽도 본다.
             var target = NormalizeFilePath(dialog.FileName);
-            if (GetAllLayoutDocuments().Any(d => string.Equals(
-                NormalizeFilePath(GetViewerPathFromContentId(d.ContentId)), target, StringComparison.OrdinalIgnoreCase)))
+            var openIds = GetAllLayoutDocuments().Select(d => d.ContentId);
+            if (_isPanelMaximized)
+                openIds = openIds.Concat(XDocument.Parse(_savedLayoutXml).Descendants().Select(e => (string)e.Attribute("ContentId")));
+            if (openIds.Any(id => string.Equals(
+                NormalizeFilePath(GetViewerPathFromContentId(id)), target, StringComparison.OrdinalIgnoreCase)))
             {
                 MessageBox.Show(this, "이 파일은 다른 탭에 열려 있습니다. 다른 이름으로 저장하거나 그 탭을 먼저 닫으세요.",
                     "새 문서 저장", MessageBoxButton.OK, MessageBoxImage.Warning);
