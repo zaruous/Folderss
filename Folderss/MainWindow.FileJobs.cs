@@ -338,12 +338,6 @@ namespace Folderss
                 return;
             }
 
-            if (IsUndoBlockedByPin(plan))
-            {
-                ShowPinLockedMessage();
-                return;
-            }
-
             var when = plan.StartedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
             if (plan.Steps.Count == 0)
             {
@@ -392,24 +386,6 @@ namespace Folderss
                 return;
             }
             ScheduleFileJobsWindow(job);
-        }
-
-        /// <summary>되돌리면 고정(📌)된 폴더의 구조가 바뀌는가. 파일 이름 되돌리기는 구조를 바꾸지 않아 허용(이름 변경과 같은 규칙).</summary>
-        private bool IsUndoBlockedByPin(UndoPlan plan)
-        {
-            var items = plan.Operation.Items.Where(item => item.Succeeded && !item.Reverted);
-            if (plan.Kind == JournalOperationKind.Rename)
-                items = items.Where(item => item.IsDirectory);
-            foreach (var item in items)
-            {
-                foreach (var path in new[] { item.Source, item.Destination, item.ReplacedPath })
-                {
-                    var parent = string.IsNullOrEmpty(path) ? null : Path.GetDirectoryName(path);
-                    if (parent != null && IsDestinationPinLocked(parent))
-                        return true;
-                }
-            }
-            return false;
         }
 
         // ── 종료 ───────────────────────────────────────────────────

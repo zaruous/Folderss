@@ -115,11 +115,6 @@ namespace Folderss
         /// <summary>⋯ 메뉴 `zip으로 압축…`.</summary>
         private void CompressToZip_Click(object sender, RoutedEventArgs e)
         {
-            if (ActivePane != null && !ActivePane.IsInArchive && IsDestinationPinLocked(ActivePane.CurrentPath))
-            {
-                ShowPinLockedMessage();
-                return;
-            }
             ActivePane?.ShowCompressDialog();
         }
     }

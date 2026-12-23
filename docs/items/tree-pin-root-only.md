@@ -1,0 +1,42 @@
+# 트리뷰 고정(📌)을 루트 유지 전용으로
+
+- 상태: Ready for Verification
+
+## 요구사항
+
+- 트리뷰 고정의 목적은 트리 루트가 폴더 이동을 따라 움직이지 않게 하는 것이다.
+- 고정 중에 새 파일·새 폴더가 막히는 것이 불편하다. 고정은 파일 작업을 막지 않는다.
+
+## 원인 분석 또는 설계
+
+`docs/items/tree-view-folder-pin-lock.md`에서 고정에 (1) 트리 루트 유지와 (2) 구조 변경 차단을 함께 넣었다. 트리뷰를 열면 고정이 기본으로 켜지므로 (2)가 사실상 항상 적용됐다.
+
+(2)를 전부 제거한다. 일부만 풀면 "새 폴더는 되는데 폴더 붙여넣기는 안 됨"처럼 규칙을 설명하기 어려워진다.
+
+## 구현 내용
+
+- 고정 차단 검사와 안내 창(`ShowPinLockedMessage`)을 모든 호출부에서 삭제: 새 파일·새 폴더, 복사·이동, 링크 만들기, 삭제(목록·트리), 폴더 이름 변경, 붙여넣기, 끌어다 놓기, 실행 취소, zip 압축·풀기, 즐겨찾기 패널의 새 파일·새 폴더, 폴더 비교 창, 캡쳐 저장.
+- 판정 메서드(`IsPinLockedPath`, `IsPinLockedDestination`, `IsPathPinLocked`, `IsDestinationPinLocked` 등) 삭제.
+- 트리 루트 유지(`SyncTreeAfterNavigation`의 `IsFolderPinned`), 📌 표시, 세션 저장·복원은 그대로.
+- 트리 루트 자체를 트리에서 삭제하지 못하는 규칙은 고정과 무관하게 그대로.
+- 📌 버튼 툴팁을 바뀐 뜻에 맞게 수정.
+
+## 변경 파일
+
+- `Folderss/MainWindow.xaml.cs`, `MainWindow.FileJobs.cs`, `MainWindow.Archive.cs`
+- `Folderss/Controls/FolderBrowser.xaml`, `FolderBrowser.xaml.cs`, `FolderBrowser.Archive.cs`, `FavoritesPanel.xaml.cs`
+- `Folderss/DirectoryCompareWindow.cs`
+- `README.md`, `docs/architecture.md`, `docs/items/tree-view-folder-pin-lock.md`
+
+## 검증
+
+코드 삭제만 있고 창 안의 동작이라 단위 테스트는 추가하지 않았다. 빌드와 기존 테스트로 회귀만 확인했고, 화면 동작은 Windows에서 직접 확인해야 한다.
+
+1. 트리뷰를 연 상태(📌 켜짐)에서 `Ctrl+N`, `Ctrl+Shift+N`으로 새 파일·새 폴더가 만들어진다.
+2. 같은 상태에서 붙여넣기, 끌어다 놓기, 삭제, 폴더 이름 변경, `Ctrl+Z`가 막히지 않는다.
+3. 📌가 켜진 채 다른 폴더로 이동해도 트리 루트가 그대로다. 끄면 따라 움직인다.
+4. 고정한 루트 폴더를 다른 패널에서 삭제하거나 이름을 바꿨을 때 트리뷰가 오류 없이 비거나 다시 그려진다.
+
+## 변경 이력
+
+- 2026-12-23: 구현
