@@ -13,8 +13,18 @@ namespace Folderss.SearchTests
         private readonly string _dir = Path.Combine(Path.GetTempPath(), "recent-docs-" + Guid.NewGuid().ToString("N"));
         private string Json => Path.Combine(_dir, "recent-documents.json");
 
+        private readonly List<RecentDocuments> _opened = new List<RecentDocuments>();
+
+        private RecentDocuments Open()
+        {
+            var docs = new RecentDocuments(_dir);
+            _opened.Add(docs);
+            return docs;
+        }
+
         public void Dispose()
         {
+            _opened.ForEach(d => d.Dispose());   // Windows는 잠근 파일이 있으면 폴더를 지우지 못한다
             if (Directory.Exists(_dir))
                 Directory.Delete(_dir, true);
         }
@@ -40,7 +50,7 @@ namespace Folderss.SearchTests
         [Fact]
         public void CreateDraft_WritesEmptyFileAndNumbersTitles()
         {
-            var docs = new RecentDocuments(_dir);
+            var docs = Open();
             var first = docs.CreateDraft(@"C:\work");
             var second = docs.CreateDraft(@"C:\work");
 
@@ -63,7 +73,7 @@ namespace Folderss.SearchTests
             var path = Path.Combine(_dir, "user.txt");
             File.WriteAllText(path, "내용");
 
-            Assert.Throws<ArgumentException>(() => new RecentDocuments(_dir).RemoveDraft(path));
+            Assert.Throws<ArgumentException>(() => Open().RemoveDraft(path));
             Assert.True(File.Exists(path));
         }
 
@@ -71,7 +81,7 @@ namespace Folderss.SearchTests
         public void BeginRestore_TakesMostRecent_KeepsRestInHistory()
         {
             var paths = SeedDrafts(7, i => "문서 " + i);
-            var docs = new RecentDocuments(_dir);
+            var docs = Open();
 
             var restored = docs.BeginRestore(5);
 
@@ -90,7 +100,7 @@ namespace Folderss.SearchTests
         public void BeginRestore_DropsEmptyDrafts()
         {
             var paths = SeedDrafts(2, i => i == 0 ? "내용" : string.Empty);
-            var restored = new RecentDocuments(_dir).BeginRestore(5);
+            var restored = Open().BeginRestore(5);
 
             Assert.Equal(new[] { paths[0] }, restored);
             Assert.False(File.Exists(paths[1]));
@@ -100,10 +110,10 @@ namespace Folderss.SearchTests
         public void DraftOpenElsewhere_IsNotRestoredOrOpened()
         {
             var path = SeedDrafts(1, i => "내용")[0];
-            var first = new RecentDocuments(_dir);
+            var first = Open();
             Assert.Single(first.BeginRestore(5));
 
-            var second = new RecentDocuments(_dir);
+            var second = Open();
             Assert.Empty(second.BeginRestore(5));
             Assert.False(second.TryOpenDraft(path));
             Assert.True(second.Find(path).Open);   // 첫 창의 상태를 바꾸지 않는다
@@ -115,7 +125,7 @@ namespace Folderss.SearchTests
             var path = SeedDrafts(1, i => "소중한 내용")[0];
             File.WriteAllText(Json, "{ 깨진 파일");
 
-            Assert.Equal(new[] { path }, new RecentDocuments(_dir).BeginRestore(5));
+            Assert.Equal(new[] { path }, Open().BeginRestore(5));
             Assert.Equal("소중한 내용", File.ReadAllText(path));
         }
 
@@ -129,7 +139,7 @@ namespace Folderss.SearchTests
             entries.Add(new RecentDocument { Path = "recent.txt", LastOpened = DateTime.UtcNow.AddDays(-13) });
             File.WriteAllText(Json, JsonSerializer.Serialize(entries));
 
-            var docs = new RecentDocuments(_dir);
+            var docs = Open();
             docs.RecordOpen(new string[0]);
 
             Assert.Equal(new[] { "recent.txt", draft }, docs.History().Select(d => d.Path));
@@ -140,7 +150,7 @@ namespace Folderss.SearchTests
         public void RecordOpen_KeepsAtMost100_AndDoesNotDuplicate()
         {
             Directory.CreateDirectory(_dir);
-            var docs = new RecentDocuments(_dir);
+            var docs = Open();
             docs.RecordOpen(Enumerable.Range(0, 80).Select(i => "a" + i));
             docs.RecordOpen(Enumerable.Range(0, 80).Select(i => "b" + i));
             docs.RecordOpen(new[] { "b0", "B1" });

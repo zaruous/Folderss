@@ -39,7 +39,7 @@ namespace Folderss.Services
     /// </list>
     /// 쓰기 실패는 예외로 알린다.
     /// </summary>
-    public sealed class RecentDocuments
+    public sealed class RecentDocuments : IDisposable
     {
         public const int MaxEntries = 100;
         public static readonly TimeSpan KeepFor = TimeSpan.FromDays(14);
@@ -262,6 +262,13 @@ namespace Folderss.Services
         {
             if (_locks.Remove(path, out var stream))
                 stream.Dispose();
+        }
+
+        /// <summary>잡고 있는 문서 잠금을 모두 푼다. <see cref="Shared"/>는 프로세스가 끝날 때 저절로 풀린다.</summary>
+        public void Dispose()
+        {
+            foreach (var path in _locks.Keys.ToList())
+                Release(path);
         }
 
         // ── 파일 ──
