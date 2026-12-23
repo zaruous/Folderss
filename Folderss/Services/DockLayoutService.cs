@@ -1,4 +1,5 @@
 using AvalonDock;
+using AvalonDock.Layout;
 using AvalonDock.Layout.Serialization;
 using System;
 using System.IO;
@@ -9,6 +10,19 @@ namespace Folderss.Services
     public static class DockLayoutService
     {
         private const string CurrentLayoutVersion = "2";
+
+        /// <summary>
+        /// 콘솔 영역의 최소 크기(ConsolePanel의 MinWidth·MinHeight + 문서 탭 줄). 폭이 1열이 되면 네이티브 터미널이
+        /// 전각 글자를 다시 배치하다 수 분간 멈춘다(docs/items/console-resize-hang.md).
+        /// AvalonDock은 나중에 바꾼 최소값을 바로 반영하지 않으므로 DockManager에 붙이기 전에 부른다.
+        /// </summary>
+        public static void ApplyConsoleMinimumSize(LayoutDocumentPane pane)
+        {
+            if (pane == null)
+                return;
+            pane.DockMinWidth = 210;
+            pane.DockMinHeight = 230;
+        }
 
         private static string LayoutPath
         {
@@ -115,6 +129,8 @@ namespace Folderss.Services
                 var serializer = new XmlLayoutSerializer(manager);
                 serializer.LayoutSerializationCallback += (sender, args) =>
                 {
+                    if (args.Model.ContentId == "console")
+                        ApplyConsoleMinimumSize(args.Model.Parent as LayoutDocumentPane);
                     var content = contentResolver(args.Model.ContentId);
                     if (content != null)
                         args.Content = content;

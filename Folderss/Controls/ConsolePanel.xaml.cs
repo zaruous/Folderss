@@ -92,6 +92,9 @@ namespace Folderss.Controls
 
         public Func<string> ActiveDirectoryProvider { get; set; }
 
+        /// <summary>마지막 터미널 크기. UI가 멈춘 동안 HangWatch가 다른 스레드에서 읽는다.</summary>
+        public static volatile string LastTerminalSize = "(콘솔 없음)";
+
         private ConsoleTab ActiveTab => ConsoleTabs.SelectedItem as ConsoleTab;
 
         public ConsolePanel()
@@ -229,6 +232,11 @@ namespace Folderss.Controls
                 StartupCommandLine = ConsoleSessionService.BuildCommandLine(profile, workingDirectory)
             };
             ApplyTerminalAppearance(terminal);
+
+            // SizeChanged는 네이티브 크기 변경(LayoutUpdated → HwndHost.UpdateWindowPos)보다 먼저 온다.
+            // 그래서 픽셀은 새 크기, 열×행은 바뀌기 전 값이다.
+            terminal.SizeChanged += (s, args) => LastTerminalSize = string.Format("{0:0}×{1:0}px, 변경 전 {2}열×{3}행",
+                args.NewSize.Width, args.NewSize.Height, terminal.Terminal?.Columns, terminal.Terminal?.Rows);
 
             // WPF 포커스 탐색기가 Tab 키를 빼앗아 콤보박스 등으로 튀지 않도록 제어 차단
             KeyboardNavigation.SetTabNavigation(terminal, KeyboardNavigationMode.None);

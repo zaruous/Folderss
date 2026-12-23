@@ -136,6 +136,7 @@ Folderss/
 │   ├── AppForeground.cs            — 사용자가 앱을 보고 있는지(`IsUserPresent`: 활성 창 있음·기준 창 보임·최소화 아님), 아니면 앱 활성화 때까지 미루기(`Defer`/`Cancel`). 뷰어 4종의 외부 변경 확인창이 사용
 │   ├── CrashLog.cs                 — 본체 크래시 로그 crash-log.txt: AppDomain 종료 훅·처리 안 된 UI 예외·관찰 안 된 Task 예외의 전체 스택(5MB 넘으면 .old로 교체)
 │   ├── RuntimeWatch.cs             — 실행 중 공용 .NET 런타임 파일이 업데이트로 지워졌는지 판단(감시 파일·사라진 파일·버전, 순수 로직). 타이머·재시작 안내는 MainWindow.RuntimeWatch.cs
+│   ├── HangWatch.cs                — UI 스레드가 2초 이상 응답하지 않으면 감지·재개를 crash-log.txt에 기록(콘솔 터미널 크기 포함)
 │   ├── CrashReportParser.cs        — crash-log.txt·plugin-log.txt를 항목(시각·출처·요약·전체)으로 나누기, 최신순 정렬, 복사 글자 만들기 (순수 로직)
 │   ├── ClipboardService.cs         — 클립보드 읽기·쓰기. 다른 프로그램이 점유 중(CLIPBRD_E_CANT_OPEN)이면 경고 후 false (앱 종료 방지)
 │   ├── CaptureAnnotation.cs        — 캡쳐 편집 도형·캡쳐 이미지 자리 하나(불변 값): 이동·자르기/크기 조절 변환(굵기·글자는 기하 평균 배율), 정리, 선택 판정(상자형은 테두리 상자 안, 화살표는 선 거리), 핸들 목록·판정·끌기(이미지 모서리는 비율 유지), 맨 위 도형 찾기 (순수 로직)
@@ -558,6 +559,8 @@ Folderss/
 - 폰트 크기는 `ConsolePanel`이 캐시한 `_settings`에서 읽어 `ApplyTerminalAppearance`로 적용한다. 설정 창에서 저장하면
   `MainWindow.Settings_Click`이 `ConsolePanel.ApplySettings()`를 불러 프로필을 다시 읽고 열린 모든 탭에 즉시 반영한다
   (과거에는 새 탭·재시작 때만 읽어 열린 탭은 옛 크기로 남았다)
+- 최소 크기: `ConsolePanel`의 `MinWidth`·`MinHeight`와 `DockLayoutService.ApplyConsoleMinimumSize`(콘솔 영역 `DockMin*`)를 함께 유지한다.
+  폭이 1열이 되면 네이티브 터미널이 한글을 재배치하다 수 분간 멈춘다(`docs/items/console-resize-hang.md`)
 
 ### FolderBrowser 목록 필터 (ignore · 검색 결과) / 링크 표시
 - `RefreshItems`가 항목을 만들 때 두 가지를 함께 처리한다: `ignore` 토글이 켜져 있으면 `IgnoreRuleSet.LoadFor(CurrentPath)`로
