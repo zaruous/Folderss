@@ -93,7 +93,8 @@ namespace Folderss.Controls
         public Func<string> ActiveDirectoryProvider { get; set; }
 
         /// <summary>마지막 터미널 크기. UI가 멈춘 동안 HangWatch가 다른 스레드에서 읽는다.</summary>
-        public static volatile string LastTerminalSize = "(콘솔 없음)";
+        public static volatile string LastTerminalSize = NoTerminalSize;
+        private const string NoTerminalSize = "(콘솔 없음)";
 
         private ConsoleTab ActiveTab => ConsoleTabs.SelectedItem as ConsoleTab;
 
@@ -661,6 +662,7 @@ namespace Folderss.Controls
                 catch { }
             }
             _tabs.Clear();
+            LastTerminalSize = NoTerminalSize;
         }
     }
 }

@@ -28,6 +28,8 @@
 - `DockLayoutService.ApplyConsoleMinimumSize`: 콘솔 영역 `DockMinWidth` 210, `DockMinHeight` 230. 기본 배치, 콘솔 다시 열기, 저장 레이아웃 복원에 적용.
   최대화 복원은 직렬화된 값을 그대로 쓴다.
 - `HangWatch`: UI 스레드가 2초 이상 응답하지 않으면 감지·재개를 `crash-log.txt`에 터미널 크기와 함께 기록(⋯ > 보기 > 크래시 정보에서 보임).
+  시작 작업(레이아웃·폴더 복원)이 끝난 뒤부터 감시한다. 감시 스레드의 호출 스택은 멈춘 원인이 아니므로 적지 않는다(`CrashLog.Write`의 `includeStack: false`). 콘솔을 닫으면 터미널 크기는 `(콘솔 없음)`으로 돌아간다.
+- 콘솔 영역 기본 높이를 최소값에 맞춰 220 → 230으로 바꿈.
 
 ## 결정
 - **연속 크기 변경 묶기는 넣지 않음**: 분할선은 이미 한 번만 적용되고, 원인으로 보이는 반복은 크기 변경 한 번으로 일어난다.
@@ -41,11 +43,12 @@
 ## 한계
 - 콘솔을 다른 문서 영역으로 끌어 옮기면 그 영역의 최소 크기는 다음 시작(레이아웃 복원) 때 적용된다.
   그 전에 영역을 200px보다 좁히면 멈춤은 막히지만 터미널이 옆 영역을 덮어 보일 수 있다.
-- 콘솔 영역 기본 높이 220은 최소값 때문에 230으로 보인다.
+- 멈춘 순간의 UI 스레드 호출 스택은 기록하지 못한다. 어디서 멈췄는지 알려면 덤프가 필요하다.
+- 시작 작업 중에 멈춘 것은 기록하지 않는다.
 
 ## 변경 파일
 - `Folderss/Controls/ConsolePanel.xaml`, `Folderss/Controls/ConsolePanel.xaml.cs`
-- `Folderss/Services/DockLayoutService.cs`, `Folderss/Services/HangWatch.cs`
+- `Folderss/Services/DockLayoutService.cs`, `Folderss/Services/HangWatch.cs`, `Folderss/Services/CrashLog.cs`
 - `Folderss/MainWindow.xaml.cs`
 - `tests/Folderss.SearchTests/HangWatchTests.cs`, `tests/Folderss.SearchTests/Folderss.SearchTests.csproj`
 - `README.md`, `docs/architecture.md`
@@ -69,3 +72,4 @@
 
 ## 변경 이력
 - 2026-12-23: 원인 분석, 최소 크기·멈춤 기록 구현.
+- 2026-12-30: 멈춤 기록 정리(감시 시작 시점, 호출 스택 제외, 콘솔 닫은 뒤 크기 초기화), 기본 높이 230.

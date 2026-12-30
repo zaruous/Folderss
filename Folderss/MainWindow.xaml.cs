@@ -80,10 +80,6 @@ namespace Folderss
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             StartRuntimeWatch();
-            HangWatch.Start(
-                action => Dispatcher.BeginInvoke(DispatcherPriority.Send, action),
-                () => Dispatcher.HasShutdownStarted,
-                message => CrashLog.Write(message, null, "콘솔 터미널 크기: " + Controls.ConsolePanel.LastTerminalSize));
             // 구버전 콘솔 레이아웃(LayoutAnchorable 방식)만 정리한다.
             var layoutPath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -176,6 +172,12 @@ namespace Folderss
             UpdateMaximizeButton();
             InitTrayIcon();
             CheckUpdateOnStartup();
+
+            // 레이아웃·폴더 복원이 느린 것을 멈춤으로 기록하지 않도록 시작 작업이 끝난 뒤에 건다.
+            HangWatch.Start(
+                action => Dispatcher.BeginInvoke(DispatcherPriority.Send, action),
+                () => Dispatcher.HasShutdownStarted,
+                message => CrashLog.Write(message, null, "콘솔 터미널 크기: " + Controls.ConsolePanel.LastTerminalSize, includeStack: false));
         }
 
         private void InitTrayIcon()
@@ -3237,7 +3239,7 @@ namespace Folderss
 
             var consolePane = new LayoutDocumentPane
             {
-                DockHeight = new GridLength(220)
+                DockHeight = new GridLength(230)
             };
             DockLayoutService.ApplyConsoleMinimumSize(consolePane);
             consolePane.Children.Add(new LayoutDocument
@@ -3367,7 +3369,7 @@ namespace Folderss
 
             var consolePane = new LayoutDocumentPane
             {
-                DockHeight = new GridLength(220)
+                DockHeight = new GridLength(230)
             };
             DockLayoutService.ApplyConsoleMinimumSize(consolePane);
 
