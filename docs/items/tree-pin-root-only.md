@@ -21,22 +21,36 @@
 - 트리 루트 자체를 트리에서 삭제하지 못하는 규칙은 고정과 무관하게 그대로.
 - 📌 버튼 툴팁을 바뀐 뜻에 맞게 수정.
 
+### 트리 갱신
+
+차단이 없어지면서, 고정된 트리에서 만든 폴더·바꾼 이름이 트리에 나타나지 않는 기존 약점이 드러났다(작업 뒤 없어진 폴더를 빼기만 했음).
+
+- `FolderBrowser.SyncTreeWithDisk`(기존 `PruneMissingTreeItems` 대체): 읽어 둔 항목만 디스크와 비교해 빼고 넣는다. 그대로인 항목은 유지해 펼침 상태가 남는다(`Services/FolderTreeMerge`).
+- `MainWindow.RefreshBothPanes`(파일 작업·이름 변경·zip 작업·`F5`), 새 폴더, 즐겨찾기 패널의 새 폴더 뒤에 부른다.
+- 루트가 없어졌으면 고정을 풀고 현재 폴더를 루트로 삼는다. 남은 상위가 하나도 없으면(드라이브 연결 끊김) 고정을 유지한다.
+- 다른 프로그램이 만든 폴더는 `F5`나 ↻ 때 반영된다(트리는 폴더를 감시하지 않음). 폴더 비교 창의 작업도 같다.
+
 ## 변경 파일
 
 - `Folderss/MainWindow.xaml.cs`, `MainWindow.FileJobs.cs`, `MainWindow.Archive.cs`
 - `Folderss/Controls/FolderBrowser.xaml`, `FolderBrowser.xaml.cs`, `FolderBrowser.Archive.cs`, `FavoritesPanel.xaml.cs`
 - `Folderss/DirectoryCompareWindow.cs`
+- `Folderss/Services/FolderTreeMerge.cs`, `tests/Folderss.SearchTests/FolderTreeMergeTests.cs`
 - `README.md`, `docs/architecture.md`, `docs/items/tree-view-folder-pin-lock.md`
 
 ## 검증
 
-코드 삭제만 있고 창 안의 동작이라 단위 테스트는 추가하지 않았다. 빌드와 기존 테스트로 회귀만 확인했고, 화면 동작은 Windows에서 직접 확인해야 한다.
+트리 항목 맞추기는 `FolderTreeMergeTests`로 확인한다. 나머지는 창 안의 동작이라 빌드와 기존 테스트로 회귀만 확인했고, 화면 동작은 Windows에서 직접 확인해야 한다.
 
 1. 트리뷰를 연 상태(📌 켜짐)에서 `Ctrl+N`, `Ctrl+Shift+N`으로 새 파일·새 폴더가 만들어진다.
 2. 같은 상태에서 붙여넣기, 끌어다 놓기, 삭제, 폴더 이름 변경, `Ctrl+Z`가 막히지 않는다.
 3. 📌가 켜진 채 다른 폴더로 이동해도 트리 루트가 그대로다. 끄면 따라 움직인다.
-4. 고정한 루트 폴더를 다른 패널에서 삭제하거나 이름을 바꿨을 때 트리뷰가 오류 없이 비거나 다시 그려진다.
+4. 고정한 루트 폴더를 다른 패널에서 삭제하거나 이름을 바꿨을 때 고정이 풀리고 현재 폴더를 루트로 트리가 다시 그려진다.
+5. 트리를 몇 단계 펼친 채 새 폴더·이름 변경·폴더 붙여넣기·`Ctrl+Z`를 하면 트리에 바로 반영되고 펼침 상태가 유지된다. 비어 있던 폴더에 하위 폴더를 만들면 펼침 화살표가 생긴다.
+6. 트리에서 고른 폴더의 이름을 바꿔도 다른 폴더로 엉뚱하게 이동하지 않는다.
 
 ## 변경 이력
 
 - 2026-12-23: 구현
+- 2026-12-30: 트리 갱신(새 폴더·이름 변경 반영, 없어진 루트 처리) 추가
+  - Linux에서 앱 빌드 오류 0. 단위 테스트 1305개 통과, 6개 실패(수정 전에도 같은 6개). 화면 동작은 미확인.

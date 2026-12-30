@@ -25,7 +25,7 @@
 - `MainWindow.DeleteSelected`: 위 값이 있으면 `DeleteTreeFolder`로 분기(Shift+Delete 영구 삭제도 동일).
 - `DeleteTreeFolder`: 트리 루트(`IsTreeRootPath`)는 거부, 이미 없는 폴더면 트리만 정리, 고정 잠금(`IsPathPinLocked`)이면 `ShowPinLockedMessage`, 그다음 `ConfirmDeleteFolderContents` → `QueueFileDelete`(진행률·취소·Ctrl+Z 유지).
 - `ConfirmDeleteFolderContents`: 하위 항목(숨김·시스템 포함, 접근 불가 건너뜀)을 세어 하나라도 있으면(`TreeDeleteManyItemsThreshold` = 1, 처음 100개였다가 사용자 요청으로 변경) `CompareConfirmDialog`(확인 체크 필수)로 파일·폴더 개수를 보여 준다. 10,000개(`TreeDeleteCountLimit`)에서 세기를 멈추고 "10,000개 이상"으로 표시.
-- `OnFileJobFinished`: 모든 패널에 `PruneMissingTreeItems()` — 읽어 둔 트리 항목 중 없어진 폴더를 뺌(트리는 감시하지 않음).
+- `OnFileJobFinished`: 모든 패널에 `PruneMissingTreeItems()` — 읽어 둔 트리 항목 중 없어진 폴더를 뺌(트리는 감시하지 않음). → 이후 `SyncTreeWithDisk()`로 바뀜(`tree-pin-root-only.md`)
 - `FolderBrowser.RefreshItems`: 보고 있던 폴더가 없어졌으면 남아 있는 가장 가까운 상위 폴더로 이동(상위가 하나도 없으면 기존처럼 오류 표시). 트리에서 폴더를 고르면 그 폴더로 이동하므로, 지운 뒤 빈/오류 상태가 되지 않게.
 
 결정

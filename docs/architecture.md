@@ -135,6 +135,7 @@ Folderss/
 │   ├── SettingsFile.cs             — 설정 파일 원자적 쓰기 헬퍼 (임시 파일 → File.Move 교체, 실패는 예외)
 │   ├── AppForeground.cs            — 사용자가 앱을 보고 있는지(`IsUserPresent`: 활성 창 있음·기준 창 보임·최소화 아님), 아니면 앱 활성화 때까지 미루기(`Defer`/`Cancel`). 뷰어 4종의 외부 변경 확인창이 사용
 │   ├── CrashLog.cs                 — 본체 크래시 로그 crash-log.txt: AppDomain 종료 훅·처리 안 된 UI 예외·관찰 안 된 Task 예외의 전체 스택(5MB 넘으면 .old로 교체)
+│   ├── FolderTreeMerge.cs          — 읽어 둔 트리 항목을 디스크의 하위 폴더 목록에 맞추기(그대로인 항목은 유지, 순수 로직). `FolderBrowser.SyncTreeWithDisk`가 사용
 │   ├── RuntimeWatch.cs             — 실행 중 공용 .NET 런타임 파일이 업데이트로 지워졌는지 판단(감시 파일·사라진 파일·버전, 순수 로직). 타이머·재시작 안내는 MainWindow.RuntimeWatch.cs
 │   ├── CrashReportParser.cs        — crash-log.txt·plugin-log.txt를 항목(시각·출처·요약·전체)으로 나누기, 최신순 정렬, 복사 글자 만들기 (순수 로직)
 │   ├── ClipboardService.cs         — 클립보드 읽기·쓰기. 다른 프로그램이 점유 중(CLIPBRD_E_CANT_OPEN)이면 경고 후 false (앱 종료 방지)

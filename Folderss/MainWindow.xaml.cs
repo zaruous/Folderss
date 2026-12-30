@@ -1641,7 +1641,7 @@ namespace Folderss
 
             if (!Directory.Exists(path))
             {
-                ActivePane.PruneMissingTreeItems();
+                ActivePane.SyncTreeWithDisk();
                 return;
             }
 
@@ -1743,6 +1743,7 @@ namespace Folderss
             {
                 CreateFolderRecorded(ActivePane.CurrentPath, prompt.Value);
                 ActivePane.RefreshItems();
+                SyncFolderTrees();
             }
             catch (Exception exception)
             {
@@ -1782,7 +1783,15 @@ namespace Folderss
         {
             foreach (var pane in GetFolderBrowsers())
                 pane.RefreshItems();
+            SyncFolderTrees();
             UpdateActivePaneText();
+        }
+
+        /// <summary>트리는 폴더를 감시하지 않으므로 폴더가 생기거나 없어지는 작업 뒤에 직접 맞춘다.</summary>
+        internal void SyncFolderTrees()
+        {
+            foreach (var pane in GetFolderBrowsers())
+                pane.SyncTreeWithDisk();
         }
 
         private void ShowGit_Click(object sender, RoutedEventArgs e)

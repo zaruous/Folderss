@@ -51,7 +51,7 @@ namespace Folderss
 
         // ── 작업 넣기 ───────────────────────────────────────────────
 
-        /// <summary>복사·이동을 대기열에 넣는다(확인·고정 잠금 검사는 부르는 쪽이 끝낸 뒤). 끌어다 놓기도 쓴다.</summary>
+        /// <summary>복사·이동을 대기열에 넣는다(확인은 부르는 쪽이 끝낸 뒤). 끌어다 놓기도 쓴다.</summary>
         internal FileJob QueueFileTransfer(IEnumerable<string> sources, string destination, bool move)
         {
             var job = FileJobs.Enqueue(new FileJob(move ? FileJobKind.Move : FileJobKind.Copy, sources, destination));
@@ -204,9 +204,6 @@ namespace Folderss
         /// <summary>작업이 끝나면 패널을 새로 고치고, 실패·남긴 항목을 모아 한 번 알린다(취소한 작업은 알리지 않음).</summary>
         private void OnFileJobFinished(FileJob job)
         {
-            // 트리는 감시하지 않으므로 삭제·이동으로 없어진 폴더를 직접 뺀다.
-            foreach (var pane in GetFolderBrowsers())
-                pane.PruneMissingTreeItems();
             RefreshBothPanes();
             var snapshot = job.Snapshot();
             if (snapshot.State == FileJobState.Cancelled && snapshot.Errors.Count == 0)

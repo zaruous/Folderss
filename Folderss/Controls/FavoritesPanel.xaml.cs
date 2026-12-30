@@ -310,6 +310,7 @@ namespace Folderss.Controls
             try
             {
                 FileOperationService.CreateDirectory(favorite.Path, prompt.Value);
+                (Window.GetWindow(this) as MainWindow)?.SyncFolderTrees();
             }
             catch (Exception exception)
             {
