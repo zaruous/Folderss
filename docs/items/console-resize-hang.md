@@ -8,14 +8,14 @@
 - 최소 크기 보장, 아주 작은 크기 전달 차단, 연속 크기 변경 묶기 검토, 패키지 업데이트 검토, (선택) 멈춤 기록.
 
 ## 원인 분석 또는 설계
-### 유력한 원인: 폭 1열 + 전각 글자(한글)
+### 원인: 폭 1열 + 전각 글자(한글) — Windows에서 재현 확인(2026-12-31)
 - 크기 변경은 `TerminalTriggerResize` → `Terminal::UserResize` → `TextBuffer::Reflow`로 간다(microsoft/terminal v1.22 소스).
 - 폭이 1열이면 2열을 차지하는 글자가 들어가지 않아 `ROW::CopyTextFrom`이 원본을 하나도 소비하지 못한다.
   반복문은 줄 번호(`newY`)만 올리다 `INT_MAX`(약 21억 회)가 되어야 빠져나온다 → CPU 100%, 한참 뒤 저절로 풀림.
 - 반복문만 옮긴 모형 실행: 한글 줄은 폭 1에서 2,147,483,647회, 폭 2에서 20회. 영문 줄은 폭 1에서도 40회.
 - `release-1.24` 이후 소스는 `UserResize`에 최소 셀 수(`MINIMUM_VISIBLE_CELLS`)를 두지만 `release-1.22`에는 없다.
 - 기존 `ConsolePanel`은 `MinHeight="160"`만 있고 `MinWidth`가 없었으며, AvalonDock 영역 최소 폭 기본값은 25px였다.
-- **미확정**: 멈춘 순간의 폭은 기록이 없다. 확정하려면 다음 멈춤 때 덤프가 필요하다
+- 신고된 v1.5.1 멈춤 순간의 폭은 기록이 없다. 같은 조건에서 같은 증상이 나는 것까지 확인했고, 그때도 이 경로였는지 확정하려면 덤프가 필요하다
   (`CI.Microsoft.Terminal.Wpf` 패키지의 `runtimes/win-x64/native`에 네이티브 PDB가 있다).
 
 ### 처음 추정과 다른 점
@@ -28,7 +28,7 @@
 - `DockLayoutService.ApplyConsoleMinimumSize`: 콘솔 영역 `DockMinWidth` 210, `DockMinHeight` 230. 기본 배치, 콘솔 다시 열기, 저장 레이아웃 복원에 적용.
   최대화 복원은 직렬화된 값을 그대로 쓴다.
 - `HangWatch`: UI 스레드가 2초 이상 응답하지 않으면 감지·재개를 `crash-log.txt`에 터미널 크기와 함께 기록(⋯ > 보기 > 크래시 정보에서 보임).
-  시작 작업(레이아웃·폴더 복원)이 끝난 뒤부터 감시한다. 감시 스레드의 호출 스택은 멈춘 원인이 아니므로 적지 않는다(`CrashLog.Write`의 `includeStack: false`). 콘솔을 닫으면 터미널 크기는 `(콘솔 없음)`으로 돌아간다.
+  시작 작업(레이아웃·폴더 복원, 첫 화면 배치)이 끝나고 처음 한가해졌을 때(`ApplicationIdle`)부터 감시한다. 감시 스레드의 호출 스택은 멈춘 원인이 아니므로 적지 않는다(`CrashLog.Write`의 `includeStack: false`). 콘솔을 닫으면 터미널 크기는 `(콘솔 없음)`으로 돌아간다.
 - 콘솔 영역 기본 높이를 최소값에 맞춰 220 → 230으로 바꿈.
 
 ## 결정
@@ -49,7 +49,7 @@
 ## 변경 파일
 - `Folderss/Controls/ConsolePanel.xaml`, `Folderss/Controls/ConsolePanel.xaml.cs`
 - `Folderss/Services/DockLayoutService.cs`, `Folderss/Services/HangWatch.cs`, `Folderss/Services/CrashLog.cs`
-- `Folderss/MainWindow.xaml.cs`
+- `Folderss/MainWindow.xaml`, `Folderss/MainWindow.xaml.cs`
 - `tests/Folderss.SearchTests/HangWatchTests.cs`, `tests/Folderss.SearchTests/Folderss.SearchTests.csproj`
 - `README.md`, `docs/architecture.md`
 
@@ -58,7 +58,17 @@
   `CopyConPtyDll`은 건너뛰었다. Windows 전체 빌드는 PR의 `PR Build`로 확인한다.
 - `dotnet test tests/Folderss.SearchTests`(Linux): 1299개 통과, 7개 실패, 5개 건너뜀. 실패 7개는 수정 전 master에서도 똑같이 실패한다.
   새 `HangWatchTests` 3개 통과.
-- GUI 동작과 실제 네이티브 DLL의 멈춤 재현은 확인하지 못했다.
+- Windows(2026-12-31): `dotnet build Folderss.sln -c Debug` 오류 0, 전체 테스트 통과.
+- Windows 재현 시험(저장소 밖 시험 프로그램에서 실제 `ConsolePanel`과 네이티브 DLL 사용, 터미널에 글자를 직접 쓰고 폭을 줄임):
+
+  | 최소 크기 | 글자 | 폭 700 → 10px | 폭을 단계로 줄임 |
+  |---|---|---|---|
+  | 없음(수정 전과 같은 조건) | 한글 | 25초 넘게 응답 없음, CPU 1코어 100% | 2열까지 정상, 1열이 되는 순간 응답 없음 |
+  | 없음 | 영문 | 정상 | - |
+  | 이 수정 | 한글 | 17열에서 멈추고 정상 | - |
+
+- Windows 레이아웃 복원 시험: 콘솔을 폭 30·높이 20으로 저장한 레이아웃을 `DockLayoutService.Restore`로 읽으면 콘솔이 431×240으로 배치된다.
+- 실제 앱 화면에서의 조작(분할선 끌기, 최대화·복원 등)은 아직 확인하지 않았다.
 
 ### Windows에서 확인할 것 (미실시)
 1. 재현(수정 전 버전): 콘솔에서 `echo 가나다라마바사`를 여러 번 실행 → 콘솔과 오른쪽 패널 사이 세로 분할선을 왼쪽 끝까지 끌기 → 멈추는지 확인.
@@ -72,4 +82,5 @@
 
 ## 변경 이력
 - 2026-12-23: 원인 분석, 최소 크기·멈춤 기록 구현.
+- 2026-12-31: Windows에서 원인 재현·수정 효과 확인. 멈춤 감시를 첫 화면이 뜬 뒤 시작하도록 고치고, `MainWindow.xaml`의 콘솔 높이도 230으로 맞춤.
 - 2026-12-30: 멈춤 기록 정리(감시 시작 시점, 호출 스택 제외, 콘솔 닫은 뒤 크기 초기화), 기본 높이 230.
