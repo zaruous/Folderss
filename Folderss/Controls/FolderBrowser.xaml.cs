@@ -1085,14 +1085,16 @@ namespace Folderss.Controls
                 return;
             }
 
-            if (effect == DragDropEffects.Copy)
+            if (effect == DragDropEffects.Copy || effect == DragDropEffects.Move)
             {
+                var verb = GetDropEffectLabel(effect);
                 var answer = MessageBox.Show(
                     string.Format(
-                        "{0}개 항목을 다음 폴더로 복사하시겠습니까?\n\n{1}",
+                        "{0}개 항목을 다음 폴더로 {1}하시겠습니까?\n\n{2}",
                         paths.Length,
+                        verb,
                         destination),
-                    "파일 복사 확인",
+                    "파일 " + verb + " 확인",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question,
                     MessageBoxResult.Yes);
