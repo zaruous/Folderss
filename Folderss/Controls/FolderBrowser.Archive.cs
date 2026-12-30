@@ -897,7 +897,7 @@ namespace Folderss.Controls
             AfterArchiveOperation(destination, last);
         }
 
-        /// <summary>풀 위치를 확인하고(고정 폴더 아님) 없으면 만든다. 쓸 수 없으면 알리고 null.</summary>
+        /// <summary>풀 위치가 없으면 만든다. 쓸 수 없으면 알리고 null.</summary>
         private string PrepareDestination(string destination)
         {
             if (string.IsNullOrWhiteSpace(destination))
