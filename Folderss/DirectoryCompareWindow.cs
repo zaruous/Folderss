@@ -747,15 +747,6 @@ namespace Folderss
 
         // ── 파일 작업(모두 작업 이력을 거친다) ─────────────────────
 
-        private bool IsPinLocked(IEnumerable<string> sources, string destination)
-        {
-            var owner = Owner as MainWindow;
-            if (owner == null)
-                return false;
-            return (destination != null && owner.IsDestinationPinLocked(destination)) ||
-                   (sources != null && sources.Any(owner.IsPathPinLocked));
-        }
-
         private async void MoveSelected(bool fromLeft)
         {
             var source = fromLeft ? _leftPanel : _rightPanel;
@@ -772,11 +763,6 @@ namespace Folderss
             if (string.Equals(source.CurrentPath?.TrimEnd('\\', '/'), destination.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
             {
                 _status.Text = "양쪽이 같은 폴더라 이동할 수 없습니다.";
-                return;
-            }
-            if (IsPinLocked(paths, destination))
-            {
-                MainWindow.ShowPinLockedMessage();
                 return;
             }
 
@@ -844,11 +830,6 @@ namespace Folderss
             var destination = panel.CurrentPath;
             if (string.IsNullOrEmpty(destination) || !Directory.Exists(destination))
                 return;
-            if (IsPinLocked(null, destination))
-            {
-                MainWindow.ShowPinLockedMessage();
-                return;
-            }
 
             JournalOperation op = null;
             if (await RunJournalAsync(() => op = Journal.Copy(files, destination), "복사"))
@@ -878,11 +859,6 @@ namespace Folderss
             var paths = panel.SelectedItems.Select(item => item.FullPath).Where(Exists).ToList();
             if (paths.Count == 0)
                 return;
-            if (IsPinLocked(paths, null))
-            {
-                MainWindow.ShowPinLockedMessage();
-                return;
-            }
 
             var names = paths.Select(Path.GetFileName).ToList();
             var dialog = permanently

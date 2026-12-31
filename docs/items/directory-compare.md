@@ -78,9 +78,9 @@
 ### 기존 결합 (코드 확인 결과)
 
 - `FolderBrowser`는 `Window.GetWindow(this) as MainWindow`로 메인 창을 찾는다(붙여넣기 `Paste_Executed`, 잘라내기 표시, 끌어다 놓기, 패널 잠금 검사 등 7곳). 비교 창 안에서는 null이라 **붙여넣기·놓기가 조용히 아무것도 안 한다**.
-  → 안전 모드에서는 이 경로들을 쓰지 않는다: 끌어다 놓기·잘라내기는 막고, 붙여넣기(Ctrl+V)는 패널이 이벤트로 올려 비교 창이 작업 이력(`FileOperationJournal.Copy`)으로 직접 실행한다. 그래서 "기록 먼저, 실행 나중"이 붙여넣기에도 그대로 적용되고 메인 창 코드는 바꾸지 않는다. 패널 잠금 검사는 비교 창이 소유자 메인 창의 `IsPathPinLocked`/`IsDestinationPinLocked`를 부른다.
+  → 안전 모드에서는 이 경로들을 쓰지 않는다: 끌어다 놓기·잘라내기는 막고, 붙여넣기(Ctrl+V)는 패널이 이벤트로 올려 비교 창이 작업 이력(`FileOperationJournal.Copy`)으로 직접 실행한다. 그래서 "기록 먼저, 실행 나중"이 붙여넣기에도 그대로 적용되고 메인 창 코드는 바꾸지 않는다. (고정 📌 잠금 검사는 `tree-pin-root-only.md`에서 없앴다)
   - 클립보드가 잘라내기(메인 창의 잘라내기 상태 또는 탐색기 잘라내기)면 비교 창에서는 붙여넣지 않고 "복사(Ctrl+C) 후 붙여넣거나 `>`/`<`를 쓰세요"를 보인다 — 원본 쪽 삭제가 이력 밖 위치에서 일어나기 때문.
-- F5/F6/Delete는 `MainWindow.Window_KeyDown`이 `ActivePane`/`TargetPane`으로 처리한다. 비교 창에는 해당하지 않으므로 `>`/`<`/Delete를 비교 창이 직접 처리한다. 패널 잠금 검사는 메인 창의 `IsPathPinLocked`/`IsDestinationPinLocked`를 부른다.
+- F5/F6/Delete는 `MainWindow.Window_KeyDown`이 `ActivePane`/`TargetPane`으로 처리한다. 비교 창에는 해당하지 않으므로 `>`/`<`/Delete를 비교 창이 직접 처리한다.
 - **기존 폴더 이동은 다른 드라이브로 안 된다**: `FileOperationService.Move`는 폴더에 `Directory.Move`를 써서 드라이브가 다르면 실패한다(메인 창 F6도 같음 — 이번 범위 밖). 작업 이력의 이동은 드라이브가 다르면 복사 후 원본 삭제로 처리한다.
 - **기존 이동은 같은 이름을 덮어쓰지 않는다**: `FileOperationService.Move`는 대상에 같은 이름이 있으면 `App (2).cs`처럼 번호를 붙인다(`GetUniquePath`). `>`/`<`의 교체는 "대상 옛 항목을 휴지통으로 → 이동"을 비교 창 쪽에서 순서대로 한다. Ctrl+V 붙여넣기는 기존 동작(번호 붙이기)을 그대로 둔다.
 - `NavigateTo`는 없는 폴더면 메시지 상자를 띄운다. 동기 이동은 반대쪽에 폴더가 있는지 먼저 확인하고 부른다.
@@ -185,7 +185,7 @@
 - 2차 4단계: `DirectoryCompareWindow` 재작성 — 좌우 패널(안전 모드)·가운데 분할선(40px, 위에 ▶◀ 버튼, 두 번 누르면 반반)·작업 이력 패널(☰로 열고 닫기). 툴바: 비교(F5)·▾·중지·차이만 보기·이전/다음 차이·좌우 바꾸기. 동기 이동, 같은 이름 따라 선택, 기준 밖·반대편 없음 알림. 앱 메뉴(우클릭): 반대쪽으로 이동·복사·붙여넣기·삭제·반대쪽 같은 이름 파일과 비교·선택한 두 파일 비교·경로 복사·탐색기에서 위치 열기. 확인 창 `CompareConfirmDialog`(목록·경고·체크, 영구 삭제는 체크 필수). 옵션 대화상자에 표시·이동 묶음, 옵션에 `DirectionColors`·`ShowFolderTree`·`ShowPreview`·`HideSame`·`MoveConfirmThreshold`(판정 기준이 바뀔 때만 다시 비교). `MainWindow.IsCutPending`(잘라낸 클립보드 붙여넣기 거절용) 추가. 작업 이력에 "원본을 품은 폴더는 교체하지 않음" 보호 추가.
 - 2차 5단계: `DirectoryCompareView` 삭제, README·architecture·CLAUDE.md(테마 키 목록) 갱신.
 - 설계와 달라진 점:
-  - 트리를 보이면 `FolderBrowser`가 트리 루트를 자동 고정하므로, 비교 창 이동·삭제의 잠금 검사는 패널 자체 고정이 아니라 메인 창 잠금(`MainWindow.IsPathPinLocked` 등)만 본다.
+  - 비교 창 이동·삭제는 고정(📌)을 검사하지 않는다(고정은 트리 루트만 유지, `tree-pin-root-only.md`).
   - `DirectoryCompareService.CopyEntry`/`CanCopy`는 앱에서 더 쓰지 않지만 테스트가 있어 남겼다(필요 없으면 별도 정리).
   - 단축키는 F5(다시 비교)·Delete·Shift+Delete만. 되돌리기 단축키(Ctrl+Z)와 Ctrl+←/→ 이동은 넣지 않았다.
 

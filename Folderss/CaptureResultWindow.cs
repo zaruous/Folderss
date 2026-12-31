@@ -50,7 +50,7 @@ namespace Folderss
 
         /// <param name="getQuickSaveFolder">빠른 저장 폴더. 저장할 수 없으면 사용자에게 알리고 null.</param>
         /// <param name="onSaved">저장한 파일 경로를 받아 폴더 패널을 갱신한다.</param>
-        /// <param name="getDefaultFolder">기본 저장 폴더(설정 > 캡쳐) 경로. 열기 전용이라 고정(📌) 검사를 하지 않는다.</param>
+        /// <param name="getDefaultFolder">기본 저장 폴더(설정 > 캡쳐) 경로. 열기 전용.</param>
         public CaptureResultWindow(BitmapSource image, Func<string> getQuickSaveFolder, Action<string> onSaved, Func<string> getDefaultFolder)
         {
             _editor = new CaptureEditor(image) { StrokeColor = Palette[0] };

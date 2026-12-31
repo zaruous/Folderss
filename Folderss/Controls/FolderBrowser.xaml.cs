@@ -75,7 +75,6 @@ namespace Folderss.Controls
         public bool IsTreeViewVisible { get { return _treeViewVisible; } }
         public string TreeRootPath { get { return _treeRootPath; } }
         public bool IsFolderPinned { get { return !string.IsNullOrWhiteSpace(_pinnedPath); } }
-        public string PinnedPath { get { return _pinnedPath; } }
         public HashSet<string> CutPaths { get; set; }
 
         public FileSystemItem SelectedItem
@@ -749,60 +748,6 @@ namespace Folderss.Controls
             TreeRootPathText.Text = IsFolderPinned ? "📌 " + rootPath : rootPath;
         }
 
-        /// <summary>
-        /// 고정된 폴더 자신, 그 하위 항목, 또는 고정 폴더를 포함하는 상위 경로인지 판정.
-        /// 이런 경로의 삭제·이름변경·이동은 고정된 폴더 구조를 바꾸므로 차단 대상.
-        /// </summary>
-        public bool IsPinLockedPath(string path)
-        {
-            if (!IsFolderPinned || string.IsNullOrWhiteSpace(path))
-                return false;
-
-            string normalized;
-            try
-            {
-                normalized = NormalizeDirectoryPath(path);
-            }
-            catch
-            {
-                return false;
-            }
-
-            return string.Equals(normalized, _pinnedPath, StringComparison.OrdinalIgnoreCase) ||
-                   IsPathUnder(normalized, _pinnedPath) ||
-                   IsPathUnder(_pinnedPath, normalized);
-        }
-
-        /// <summary>
-        /// 고정된 폴더 자신이거나 그 하위 폴더인지 판정.
-        /// 이런 폴더에 항목을 추가(생성·복사·이동·붙여넣기)하는 작업은 차단 대상.
-        /// </summary>
-        public bool IsPinLockedDestination(string directory)
-        {
-            if (!IsFolderPinned || string.IsNullOrWhiteSpace(directory))
-                return false;
-
-            string normalized;
-            try
-            {
-                normalized = NormalizeDirectoryPath(directory);
-            }
-            catch
-            {
-                return false;
-            }
-
-            return string.Equals(normalized, _pinnedPath, StringComparison.OrdinalIgnoreCase) ||
-                   IsPathUnder(normalized, _pinnedPath);
-        }
-
-        private static bool IsPathUnder(string path, string root)
-        {
-            return path.StartsWith(
-                root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase);
-        }
-
         private void UpdatePathBoxText()
         {
             PathBox.Text = !IsInArchive && _treeViewVisible && !string.IsNullOrWhiteSpace(_treeRootPath)
@@ -904,7 +849,7 @@ namespace Folderss.Controls
 
             try
             {
-                foreach (var childPath in Directory.EnumerateDirectories(path).OrderBy(child => child, StringComparer.CurrentCultureIgnoreCase))
+                foreach (var childPath in GetTreeChildPaths(path))
                     item.Items.Add(CreateTreeItem(childPath));
             }
             catch
@@ -1083,9 +1028,6 @@ namespace Folderss.Controls
 
             var data = new DataObject(DataFormats.FileDrop, paths);
             var allowedEffects = DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link;
-            var window = Window.GetWindow(this) as MainWindow;
-            if (window != null && paths.Any(path => window.IsPathPinLocked(path)))
-                allowedEffects &= ~DragDropEffects.Move;
             DragDrop.DoDragDrop(FileList, data, allowedEffects);
         }
 
@@ -1109,13 +1051,6 @@ namespace Folderss.Controls
             }
 
             var effect = GetDropEffect(e, paths, destination);
-            if (IsDropBlockedByPin(paths, destination, effect))
-            {
-                e.Effects = DragDropEffects.None;
-                StatusText.Text = "고정된 폴더: 구조를 변경할 수 없습니다.";
-                e.Handled = true;
-                return;
-            }
 
             e.Effects = effect;
             StatusText.Text = string.Format("{0}: {1}", GetDropEffectLabel(e.Effects), destination);
@@ -1150,22 +1085,16 @@ namespace Folderss.Controls
                 return;
             }
 
-            if (IsDropBlockedByPin(paths, destination, effect))
+            if (effect == DragDropEffects.Copy || effect == DragDropEffects.Move)
             {
-                e.Effects = DragDropEffects.None;
-                UpdateStatusText();
-                MainWindow.ShowPinLockedMessage();
-                return;
-            }
-
-            if (effect == DragDropEffects.Copy)
-            {
+                var verb = GetDropEffectLabel(effect);
                 var answer = MessageBox.Show(
                     string.Format(
-                        "{0}개 항목을 다음 폴더로 복사하시겠습니까?\n\n{1}",
+                        "{0}개 항목을 다음 폴더로 {1}하시겠습니까?\n\n{2}",
                         paths.Length,
+                        verb,
                         destination),
-                    "파일 복사 확인",
+                    "파일 " + verb + " 확인",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question,
                     MessageBoxResult.Yes);
@@ -1216,21 +1145,6 @@ namespace Folderss.Controls
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
             }
-        }
-
-        private bool IsDropBlockedByPin(string[] paths, string destination, DragDropEffects effect)
-        {
-            if (effect == DragDropEffects.None)
-                return false;
-
-            var window = Window.GetWindow(this) as MainWindow;
-            if (window == null)
-                return false;
-
-            if (window.IsDestinationPinLocked(destination))
-                return true;
-
-            return effect == DragDropEffects.Move && paths.Any(path => window.IsPathPinLocked(path));
         }
 
         private string GetDropDestination(DependencyObject originalSource)
@@ -2201,44 +2115,80 @@ namespace Folderss.Controls
                 StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>파일 작업(삭제·이동 등)이 끝난 뒤 이미 읽어 둔 트리 항목 중 없어진 폴더를 뺀다.</summary>
-        public void PruneMissingTreeItems()
+        /// <summary>
+        /// 이미 읽어 둔 트리를 디스크에 맞춘다: 없어진 폴더를 빼고 새로 생긴 폴더를 넣는다(펼침 상태 유지).
+        /// 루트가 없어졌으면 고정을 풀고 현재 폴더를 루트로 삼으므로, 목록을 새로 고쳐 현재 폴더를 바로잡은 뒤에 부른다.
+        /// </summary>
+        public void SyncTreeWithDisk()
         {
-            if (!_treeViewVisible || FolderTree.Items.Count == 0)
+            if (!_treeViewVisible || string.IsNullOrWhiteSpace(_treeRootPath))
                 return;
-            if (!string.IsNullOrWhiteSpace(_treeRootPath) && !Directory.Exists(_treeRootPath))
+            if (!Directory.Exists(_treeRootPath))
+            {
+                // 남은 상위가 하나도 없으면 드라이브 연결이 끊긴 것일 수 있어 고정을 유지한다(다시 연결되면 아래에서 트리를 다시 만든다).
+                if (FindExistingAncestor(_treeRootPath) != null && Directory.Exists(FileSystemPath))
+                {
+                    _treeRootPath = FileSystemPath;
+                    SetFolderPinned(false);
+                    UpdatePathBoxText();
+                }
+                RebuildFolderTree();
+                return;
+            }
+            if (FolderTree.Items.Count == 0)
             {
                 RebuildFolderTree();
                 return;
             }
 
-            var removed = false;
-            foreach (var rootObject in FolderTree.Items)
+            var changed = false;
+            // 고른 항목이 빠지면 TreeView가 상위를 대신 고른다. 그때 패널이 그 폴더로 이동하지 않게 한다.
+            _updatingTreeSelection = true;
+            try
             {
-                if (rootObject is TreeViewItem rootItem)
-                    removed |= PruneMissingChildren(rootItem);
+                foreach (var rootItem in FolderTree.Items.OfType<TreeViewItem>())
+                    changed |= SyncTreeChildren(rootItem);
             }
-            if (removed)
+            finally
+            {
+                _updatingTreeSelection = false;
+            }
+            if (changed)
                 SelectTreePath(CurrentPath);
         }
 
-        private static bool PruneMissingChildren(TreeViewItem owner)
+        private bool SyncTreeChildren(TreeViewItem owner)
         {
-            var removed = false;
-            foreach (var child in owner.Items.OfType<TreeViewItem>().ToList())
+            var path = owner.Tag as string;
+            if (owner.Items.Count == 1 && owner.Items[0] is TreeViewItem placeholder && placeholder.Tag == null)
+                return false; // 아직 읽지 않음 — 펼칠 때 읽는다
+            if (owner.Items.Count == 0 && !owner.IsExpanded)
             {
-                var path = child.Tag as string;
-                if (string.IsNullOrWhiteSpace(path))
-                    continue; // 아직 읽지 않은 자리표시 항목
-                if (!Directory.Exists(path))
-                {
-                    owner.Items.Remove(child);
-                    removed = true;
-                    continue;
-                }
-                removed |= PruneMissingChildren(child);
+                // 비어 있던 폴더에 하위 폴더가 생겼으면 펼칠 수 있게만 한다.
+                if (HasChildDirectories(path))
+                    owner.Items.Add(new TreeViewItem { Header = string.Empty });
+                return false;
             }
-            return removed;
+
+            List<string> children;
+            try
+            {
+                children = GetTreeChildPaths(path);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
+
+            var changed = FolderTreeMerge.Apply(owner.Items, children, item => (item as TreeViewItem)?.Tag as string, CreateTreeItem);
+            foreach (var child in owner.Items.OfType<TreeViewItem>())
+                changed |= SyncTreeChildren(child);
+            return changed;
+        }
+
+        private static List<string> GetTreeChildPaths(string path)
+        {
+            return Directory.EnumerateDirectories(path).OrderBy(child => child, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
         private static string FindExistingAncestor(string path)
