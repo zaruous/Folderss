@@ -66,6 +66,7 @@
     <Compile Include="..\..\Folderss\Services\CrashReportParser.cs" Link="Linked\CrashReportParser.cs" />
     <Compile Include="..\..\Folderss\Services\FolderTreeMerge.cs" Link="Linked\FolderTreeMerge.cs" />
     <Compile Include="..\..\Folderss\Services\RuntimeWatch.cs" Link="Linked\RuntimeWatch.cs" />
+    <Compile Include="..\..\Folderss\Services\HangWatch.cs" Link="Linked\HangWatch.cs" />
     <Compile Include="..\..\Folderss\Services\ConsoleSettingsService.cs" Link="Linked\ConsoleSettingsService.cs" />
     <Compile Include="..\..\Folderss\Models\DirectoryCompareModels.cs" Link="Linked\DirectoryCompareModels.cs" />
     <Compile Include="..\..\Folderss\Services\DirectoryCompareService.cs" Link="Linked\DirectoryCompareService.cs" />

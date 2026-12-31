@@ -245,7 +245,7 @@
                                                        ContentId="add-folder-panel"
                                                        CanClose="False"/>
                             </layout:LayoutDocumentPane>
-                            <layout:LayoutDocumentPane DockHeight="220">
+                            <layout:LayoutDocumentPane DockHeight="230">
                                 <layout:LayoutDocument Title="콘솔"
                                                        ContentId="console"
                                                        CanClose="True"/>

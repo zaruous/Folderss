@@ -62,7 +62,8 @@ namespace Folderss.Services
             Write("UI 스레드 처리되지 않은 예외(종료됨)", args.Exception, null);
         }
 
-        public static void Write(string title, Exception exception, object rawObject)
+        /// <param name="includeStack">부르는 스레드의 호출 스택을 함께 적는다. 다른 스레드의 일을 대신 기록할 때는 원인으로 오해하지 않게 끈다.</param>
+        public static void Write(string title, Exception exception, object rawObject, bool includeStack = true)
         {
             try
             {
@@ -73,7 +74,7 @@ namespace Folderss.Services
                         return;
                     _lastLogged = exception;
 
-                    var text = Build(title, exception, rawObject);
+                    var text = Build(title, exception, rawObject, includeStack);
                     var path = LogPath;
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
                     RotateIfLarge(path);
@@ -88,7 +89,7 @@ namespace Folderss.Services
             }
         }
 
-        internal static string Build(string title, Exception exception, object rawObject)
+        internal static string Build(string title, Exception exception, object rawObject, bool includeStack = true)
         {
             var sb = new StringBuilder();
             sb.AppendLine("==================================================================");
@@ -123,8 +124,11 @@ namespace Folderss.Services
             }
 
             sb.AppendLine();
-            sb.AppendLine("기록 시점 호출 스택:");
-            sb.AppendLine(new StackTrace(1, true).ToString());
+            if (includeStack)
+            {
+                sb.AppendLine("기록 시점 호출 스택:");
+                sb.AppendLine(new StackTrace(1, true).ToString());
+            }
             sb.AppendLine();
             return sb.ToString();
         }

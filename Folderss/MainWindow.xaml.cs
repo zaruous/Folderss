@@ -172,6 +172,13 @@ namespace Folderss
             UpdateMaximizeButton();
             InitTrayIcon();
             CheckUpdateOnStartup();
+
+            // 레이아웃·폴더 복원과 첫 화면 배치·콘솔 시작이 느린 것을 멈춤으로 기록하지 않도록, 처음 한가해졌을 때 건다.
+            Dispatcher.BeginInvoke(new Action(() => HangWatch.Start(
+                action => Dispatcher.BeginInvoke(DispatcherPriority.Send, action),
+                () => Dispatcher.HasShutdownStarted,
+                message => CrashLog.Write(message, null, "콘솔 터미널 크기: " + Controls.ConsolePanel.LastTerminalSize, includeStack: false))),
+                DispatcherPriority.ApplicationIdle);
         }
 
         private void InitTrayIcon()
@@ -3154,8 +3161,9 @@ namespace Folderss
 
             var consolePane = new LayoutDocumentPane
             {
-                DockHeight = new GridLength(220)
+                DockHeight = new GridLength(230)
             };
+            DockLayoutService.ApplyConsoleMinimumSize(consolePane);
             consolePane.Children.Add(new LayoutDocument
             {
                 Title = "콘솔",
@@ -3283,8 +3291,9 @@ namespace Folderss
 
             var consolePane = new LayoutDocumentPane
             {
-                DockHeight = new GridLength(220)
+                DockHeight = new GridLength(230)
             };
+            DockLayoutService.ApplyConsoleMinimumSize(consolePane);
 
             var parentGroup = leftPane.Parent as LayoutDocumentPaneGroup;
             if (parentGroup != null &&
